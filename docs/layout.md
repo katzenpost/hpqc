@@ -24,6 +24,7 @@ hpqc/
 │   ├── circlkem/            #   FrodoKEM, Classic McEliece, Kyber768 from circl
 │   ├── adapter/             #   NIKE to KEM adapter (hashed ElGamal)
 │   ├── combiner/            #   security-preserving KEM combiner
+│   ├── mrhybrid/            #   multi-recipient hybrid encryption over any KEM
 │   ├── pem/                 #   PEM encoding of KEM keys
 │   └── schemes/             #   ByName registry
 ├── sign/                    # Signature schemes
