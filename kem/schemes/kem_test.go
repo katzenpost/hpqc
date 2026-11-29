@@ -111,3 +111,12 @@ func TestKEMEncapDecap(t *testing.T) {
 		t.Log("OK")
 	}
 }
+
+// The sizes pin the v5.0 HQC wire format; they are the sum of the three legs.
+func TestMLKEM768X25519HQCSizes(t *testing.T) {
+	s := ByName("MLKEM768-X25519-HQC")
+	require.NotNil(t, s)
+	require.Equal(t, 1184+32+2241, s.PublicKeySize())
+	require.Equal(t, 1088+32+4433, s.CiphertextSize())
+	require.Equal(t, 32, s.SharedKeySize())
+}

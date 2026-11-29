@@ -40,6 +40,7 @@ RFC 3526) implements the NIKE interface but is not registered.
 | ML-KEM-1024 with X448 | `MLKEM1024-X448` | hybrid |
 | Kyber768 with X25519 | `Kyber768-X25519` | hybrid |
 | HQC with X25519, and HQC-256 with X448 | `HQC-128-X25519`, `HQC-192-X25519`, `HQC-256-X25519`, `HQC-256-X448` | hybrid |
+| ML-KEM-768, X25519 and HQC-128, three legs on three unrelated hardness assumptions. The HQC leg is spec v5.0 and its wire format will change when FIPS 207 (HQC v5.1) lands. | `MLKEM768-X25519-HQC` | hybrid |
 | FrodoKEM-640-SHAKE with X448 | `FrodoKEM-640-SHAKE-X448` | hybrid |
 | NTRU Prime with X448 | `sntrup4591761-X448` | hybrid |
 | Classic McEliece with X25519 | `mceliece348864-X25519`, `mceliece348864f-X25519`, `mceliece460896-X25519`, `mceliece460896f-X25519`, `mceliece6688128-X25519`, `mceliece6688128f-X25519`, `mceliece6960119-X25519`, `mceliece6960119f-X25519`, `mceliece8192128-X25519`, `mceliece8192128f-X25519` | hybrid |
