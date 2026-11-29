@@ -1,10 +1,11 @@
 mod common;
 
+use std::any::Any;
 use std::sync::Arc;
 
 use hpqc::kem::adapter::{NikeKem, Prf};
 use hpqc::kem::combiner::{Combiner, split_prf};
-use hpqc::kem::mlkem::MlKem768;
+use hpqc::kem::mlkem::{MlKem768, Params, PublicKey};
 use hpqc::kem::{self, Scheme};
 use hpqc::nike::{self, Scheme as _};
 use serde_json::Value;
@@ -79,10 +80,14 @@ fn check_combiner(c: &Value) {
         common::hex(c, "mlkem_encapsulation_key_hex"),
         "{name}"
     );
+    // mlkem_m is the Encaps_internal input, before hpqc's pre-hash.
     let m: [u8; 32] = common::hex(c, "mlkem_m_hex").try_into().unwrap();
-    let (m_ct, m_ss) = MlKem768::new()
-        .encapsulate_deterministic(&*m_pk, &m)
-        .unwrap();
+    let ek = &(&*m_pk as &dyn Any)
+        .downcast_ref::<PublicKey<ml_kem::MlKem768>>()
+        .unwrap()
+        .0;
+    let (m_ct, m_ss) = <ml_kem::MlKem768 as Params>::encapsulate_deterministic(ek, &m.into());
+    let (m_ct, m_ss) = (m_ct.to_vec(), m_ss.to_vec());
     assert_eq!(m_ct, common::hex(c, "mlkem_ciphertext_hex"), "{name}");
     assert_eq!(*m_ss, common::hex(c, "mlkem_shared_secret_hex"), "{name}");
 
@@ -139,9 +144,6 @@ fn registry_names_match_go() {
         "MLKEM512-X25519",
         "MLKEM768-X25519",
         "MLKEM1024-X25519",
-        "MLKEMHedged512-X25519",
-        "MLKEMHedged768-X25519",
-        "MLKEMHedged1024-X25519",
         "MLKEM1024-X448",
     ] {
         assert_eq!(kem::schemes::by_name(name).unwrap().name(), name);

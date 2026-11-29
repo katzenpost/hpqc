@@ -16,8 +16,8 @@ hpqc/
 │   └── schemes/             #   ByName registry
 ├── kem/                     # Key encapsulation mechanisms
 │   ├── interfaces.go        #   Scheme, PublicKey, PrivateKey interfaces
-│   ├── mlkem768/            #   ML-KEM-768 and hedged ML-KEM-768
-│   ├── mlkem/               #   ML-KEM-512 and -1024, standard and hedged
+│   ├── mlkem768/            #   ML-KEM-768
+│   ├── mlkem/               #   ML-KEM-512 and -1024
 │   ├── hqc/                 #   HQC-128, -192, -256
 │   ├── sntrup/              #   sntrup4591761 (NTRU Prime)
 │   ├── xwing/               #   X-Wing (ML-KEM-768 with X25519)

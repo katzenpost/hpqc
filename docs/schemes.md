@@ -30,14 +30,13 @@ RFC 3526) implements the NIKE interface but is not registered.
 
 | Primitive | Name | Security |
 |---|---|---|
-| ML-KEM (FIPS 203) | `MLKEM512`, `MLKEM768`, `MLKEM1024` | post-quantum |
-| Hedged ML-KEM: ML-KEM with round-3 Kyber's m ← H(m) pre-hash restored, as a hedge against a weak RNG. Not FIPS 203. `MLKEMHedged768` matches [Cryptlib](https://github.com/katzenpost/cryptlib)'s verified implementation. | `MLKEMHedged512`, `MLKEMHedged768`, `MLKEMHedged1024` | post-quantum |
+| ML-KEM, with round-3 Kyber's m ← H(m) pre-hash, which FIPS 203 omits; keys and ciphertexts are FIPS 203 compatible. X-Wing uses ML-KEM with the unhashed m. | `MLKEM512`, `MLKEM768`, `MLKEM1024` | post-quantum |
 | HQC, the three NIST parameter sets | `HQC-128`, `HQC-192`, `HQC-256` | post-quantum |
 | FrodoKEM-640-SHAKE | `FrodoKEM-640-SHAKE` | post-quantum |
 | Classic McEliece | `mceliece348864`, `mceliece348864f`, `mceliece460896`, `mceliece460896f`, `mceliece6688128`, `mceliece6688128f`, `mceliece6960119`, `mceliece6960119f`, `mceliece8192128`, `mceliece8192128f` | post-quantum |
 | Streamlined NTRU Prime 4591^761 | `sntrup4591761` | post-quantum |
 | X-Wing, which pre-combines ML-KEM-768 and X25519 | `XWING` | hybrid |
-| ML-KEM with X25519, standard and hedged | `MLKEM512-X25519`, `MLKEMHedged512-X25519`, `MLKEM768-X25519`, `MLKEMHedged768-X25519`, `MLKEM1024-X25519`, `MLKEMHedged1024-X25519` | hybrid |
+| ML-KEM with X25519 | `MLKEM512-X25519`, `MLKEM768-X25519`, `MLKEM1024-X25519` | hybrid |
 | ML-KEM-1024 with X448 | `MLKEM1024-X448` | hybrid |
 | Kyber768 with X25519 | `Kyber768-X25519` | hybrid |
 | HQC with X25519, and HQC-256 with X448 | `HQC-128-X25519`, `HQC-192-X25519`, `HQC-256-X25519`, `HQC-256-X448` | hybrid |
@@ -100,7 +99,7 @@ The Rust registries are `hpqc::nike::schemes`, `hpqc::kem::schemes` and
 | Kind | Names |
 |---|---|
 | NIKE | `x25519`, `x448` |
-| KEM | `x25519`, `x448`, `MLKEM512`, `MLKEM768`, `MLKEM1024`, `MLKEMHedged512`, `MLKEMHedged768`, `MLKEMHedged1024`, each ML-KEM with `-X25519`, `MLKEM1024-X448`, the ten Classic McEliece parameter sets, each with `-X25519` |
+| KEM | `x25519`, `x448`, `MLKEM512`, `MLKEM768`, `MLKEM1024`, each ML-KEM with `-X25519`, `MLKEM1024-X448`, the ten Classic McEliece parameter sets, each with `-X25519` |
 | Signature | `Ed25519`, `ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`, each ML-DSA with `-Ed25519` |
 
 The Rust encodings are byte compatible with Go's.

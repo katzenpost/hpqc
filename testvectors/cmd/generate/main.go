@@ -890,13 +890,13 @@ func genKEMHybridCombiner() vectorFile {
 	}
 }
 
-// ===== Hedged ML-KEM-768 (MLKEMHedged768) =====
+// ===== ML-KEM-768 with the m pre-hash (hpqc MLKEM768) =====
 //
-// ML-KEM-768 with round-3 Kyber's m <- H(m) pre-hash restored. There is no
+// hpqc's ML-KEM-768 restores round-3 Kyber's m <- H(m) pre-hash. There is no
 // standard to check it against, so these vectors exist for cross-checking
 // against Cryptlib's MLKEMHedged768. The outputs are computed from the
 // definition, FIPS 203 Encaps_internal on SHA3-256(m), and each is then
-// decapsulated with hpqc's MLKEMHedged768 scheme.
+// decapsulated with hpqc's MLKEM768 scheme.
 
 type mlkemHedgedVector struct {
 	Name                string `json:"name"`
@@ -910,7 +910,7 @@ type mlkemHedgedVector struct {
 }
 
 func genMLKEMHedged768() vectorFile {
-	s := hpqcmlkem768.SchemeHedged()
+	s := hpqcmlkem768.Scheme()
 	vs := make([]mlkemHedgedVector, 0, 5)
 	for i := 1; i <= 5; i++ {
 		d := label32(fmt.Sprintf("mlkem hedged d %d", i))
@@ -944,7 +944,7 @@ func genMLKEMHedged768() vectorFile {
 		FormatVersion: formatVersion,
 		Generator:     generatorName,
 		Primitive:     "mlkem768_hedged",
-		Description: "Hedged ML-KEM-768 (hpqc \"MLKEMHedged768\"): FIPS 203 ML-KEM-768 with " +
+		Description: "ML-KEM-768 as hpqc implements it (hpqc \"MLKEM768\"): FIPS 203 ML-KEM-768 with " +
 			"round-3 Kyber's pre-hash of m restored, H = SHA3-256. Key generation from " +
 			"(d, z) is FIPS 203 KeyGen_internal. Encapsulation of m is FIPS 203 " +
 			"Encaps_internal(ek, m_hash), where m_hash = SHA3-256(m). Decapsulating the " +

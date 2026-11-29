@@ -17,11 +17,11 @@ import (
 )
 
 var sizes = []struct {
-	size             string
-	standard, hedged *scheme
+	size string
+	s    *scheme
 }{
-	{"512", sch512, sch512Hedged},
-	{"1024", sch1024, sch1024Hedged},
+	{"512", sch512},
+	{"1024", sch1024},
 }
 
 type vector struct {
@@ -59,7 +59,7 @@ func unhex(t *testing.T, s string) []byte {
 }
 
 func TestRoundTrip(t *testing.T) {
-	for _, s := range []kem.Scheme{Scheme512(), SchemeHedged512(), Scheme1024(), SchemeHedged1024()} {
+	for _, s := range []kem.Scheme{Scheme512(), Scheme1024()} {
 		pk, sk, err := s.GenerateKeyPair()
 		require.NoError(t, err)
 		ct, ss, err := s.Encapsulate(pk)
@@ -99,39 +99,27 @@ func TestRejectsOtherParameterSets(t *testing.T) {
 	require.ErrorIs(t, err, kem.ErrTypeMismatch)
 }
 
-// The hedged and standard schemes share keys, so either decapsulates.
-func TestHedgedSharesKeyFormat(t *testing.T) {
-	for _, c := range sizes {
-		pk, sk, err := c.standard.GenerateKeyPair()
-		require.NoError(t, err)
-		ct, ss, err := c.hedged.Encapsulate(pk)
-		require.NoError(t, err)
-		ss2, err := c.standard.Decapsulate(sk, ct)
-		require.NoError(t, err)
-		require.Equal(t, ss, ss2, c.size)
-	}
-}
-
-func TestHedgedIsPreHashedEncapsInternal(t *testing.T) {
+// Encapsulation is FIPS 203 Encaps_internal on SHA3-256(m), not on m.
+func TestEncapsulationPreHashesM(t *testing.T) {
 	m := make([]byte, 32)
 	for i := range m {
 		m[i] = byte(i)
 	}
 	mh := sha3.Sum256(m)
 	for _, c := range sizes {
-		pk, _, err := c.standard.GenerateKeyPair()
+		pk, _, err := c.s.GenerateKeyPair()
 		require.NoError(t, err)
 		ek, err := pk.MarshalBinary()
 		require.NoError(t, err)
 
-		ct, ss, err := c.hedged.encapsulateDerand(ek, m)
+		ct, ss, err := c.s.encapsulateDerand(ek, m)
 		require.NoError(t, err)
-		wantCt, wantSs, err := c.standard.encapsulateDerand(ek, mh[:])
+		wantCt, wantSs, err := c.s.encaps(ek, mh[:])
 		require.NoError(t, err)
 		require.Equal(t, wantCt, ct, c.size)
 		require.Equal(t, wantSs, ss, c.size)
 
-		fipsCt, _, err := c.standard.encapsulateDerand(ek, m)
+		fipsCt, _, err := c.s.encaps(ek, m)
 		require.NoError(t, err)
 		require.NotEqual(t, fipsCt, ct, c.size)
 	}
@@ -140,7 +128,7 @@ func TestHedgedIsPreHashedEncapsInternal(t *testing.T) {
 func TestNISTKeyGen(t *testing.T) {
 	for _, c := range sizes {
 		for _, v := range load(t, "mlkem"+c.size+"_keygen.json") {
-			pk, _ := c.standard.DeriveKeyPair(append(unhex(t, v.DHex), unhex(t, v.ZHex)...))
+			pk, _ := c.s.DeriveKeyPair(append(unhex(t, v.DHex), unhex(t, v.ZHex)...))
 			ek, err := pk.MarshalBinary()
 			require.NoError(t, err)
 			require.Equal(t, unhex(t, v.EkHex), ek, v.Name)
@@ -148,6 +136,8 @@ func TestNISTKeyGen(t *testing.T) {
 	}
 }
 
+// The ACVP encapsulation vectors give the Encaps_internal input m, so they
+// are checked against the unhashed core.
 func TestNISTEncapsulation(t *testing.T) {
 	for _, c := range sizes {
 		n := 0
@@ -156,7 +146,7 @@ func TestNISTEncapsulation(t *testing.T) {
 				continue
 			}
 			n++
-			ct, ss, err := c.standard.encapsulateDerand(unhex(t, v.EkHex), unhex(t, v.MHex))
+			ct, ss, err := c.s.encaps(unhex(t, v.EkHex), unhex(t, v.MHex))
 			require.NoError(t, err, v.Name)
 			require.Equal(t, unhex(t, v.CHex), ct, v.Name)
 			require.Equal(t, unhex(t, v.KHex), ss, v.Name)
@@ -173,19 +163,19 @@ func TestNISTCheckEncapsulationKey(t *testing.T) {
 				continue
 			}
 			n++
-			_, err := c.standard.UnmarshalBinaryPublicKey(unhex(t, v.EkHex))
+			_, err := c.s.UnmarshalBinaryPublicKey(unhex(t, v.EkHex))
 			require.Equal(t, v.WantPass, err == nil, v.Name)
 		}
 		require.NotZero(t, n)
 	}
 }
 
-// Hedged vectors from Cryptlib's verified Lean implementation, which
-// hpqc's Rust implementation also checks.
-func TestHedgedLeanVectors(t *testing.T) {
+// Vectors from Cryptlib's verified Lean implementation of the pre-hashed
+// construction, which hpqc's Rust implementation also checks.
+func TestLeanVectors(t *testing.T) {
 	for _, c := range sizes {
 		for _, v := range load(t, "lean_mlkem"+c.size+"_hedged_vectors.json") {
-			pk, sk := c.hedged.DeriveKeyPair(append(unhex(t, v.DHex), unhex(t, v.ZHex)...))
+			pk, sk := c.s.DeriveKeyPair(append(unhex(t, v.DHex), unhex(t, v.ZHex)...))
 			ek, err := pk.MarshalBinary()
 			require.NoError(t, err)
 			require.Equal(t, unhex(t, v.EncapHex), ek, v.Name)
@@ -194,12 +184,12 @@ func TestHedgedLeanVectors(t *testing.T) {
 			mh := sha3.Sum256(m)
 			require.Equal(t, unhex(t, v.MHashHex), mh[:], v.Name)
 
-			ct, ss, err := c.hedged.encapsulateDerand(ek, m)
+			ct, ss, err := c.s.encapsulateDerand(ek, m)
 			require.NoError(t, err)
 			require.Equal(t, unhex(t, v.CtHex), ct, v.Name)
 			require.Equal(t, unhex(t, v.SSHex), ss, v.Name)
 
-			ss2, err := c.hedged.Decapsulate(sk, ct)
+			ss2, err := c.s.Decapsulate(sk, ct)
 			require.NoError(t, err)
 			require.Equal(t, ss, ss2, v.Name)
 		}

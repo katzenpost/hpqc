@@ -12,7 +12,6 @@ import (
 
 var params512 = &params{
 	name:           "MLKEM512",
-	hedgedName:     "MLKEMHedged512",
 	publicKeySize:  mlkem512.PublicKeySize,
 	ciphertextSize: mlkem512.CiphertextSize,
 	keyGen: func(seed []byte) ([]byte, func(ct []byte) []byte) {
@@ -39,7 +38,6 @@ var params512 = &params{
 
 var params1024 = &params{
 	name:           "MLKEM1024",
-	hedgedName:     "MLKEMHedged1024",
 	publicKeySize:  mlkem1024.PublicKeySize,
 	ciphertextSize: mlkem1024.CiphertextSize,
 	keyGen: func(seed []byte) ([]byte, func(ct []byte) []byte) {

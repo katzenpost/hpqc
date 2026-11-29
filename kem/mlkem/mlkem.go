@@ -1,13 +1,14 @@
 // SPDX-FileCopyrightText: © 2026 David Stainton
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Package mlkem provides ML-KEM-512 and ML-KEM-1024 (FIPS 203) through our
-// KEM interfaces, and their hedged variants. ML-KEM-768 is in kem/mlkem768.
+// Package mlkem provides ML-KEM-512 and ML-KEM-1024 through our KEM
+// interfaces. ML-KEM-768 is in kem/mlkem768.
+//
+// Encapsulation pre-hashes m with SHA3-256 as round-3 Kyber did; FIPS 203
+// omits that step. Keys, ciphertexts and decapsulation are FIPS 203.
 //
 // A private key encodes as the encapsulation key followed by the 64-byte
-// seed d || z, as in kem/mlkem768. The hedged schemes differ only in
-// encapsulation and share every wire format with the standard ones; they
-// are not FIPS 203.
+// seed d || z, as in kem/mlkem768.
 package mlkem
 
 import (
@@ -33,7 +34,7 @@ var errKeyMismatch = errors.New("mlkem: encapsulation key does not match seed")
 
 // params is one FIPS 203 parameter set.
 type params struct {
-	name, hedgedName              string
+	name                          string
 	publicKeySize, ciphertextSize int
 
 	// keyGen is ML-KEM.KeyGen_internal on the seed d || z, returning the
@@ -46,23 +47,15 @@ type params struct {
 }
 
 var (
-	sch512        = &scheme{params: params512}
-	sch512Hedged  = &scheme{params: params512, hedged: true}
-	sch1024       = &scheme{params: params1024}
-	sch1024Hedged = &scheme{params: params1024, hedged: true}
+	sch512  = &scheme{params: params512}
+	sch1024 = &scheme{params: params1024}
 )
 
 // Scheme512 returns the ML-KEM-512 KEM interface.
 func Scheme512() kem.Scheme { return sch512 }
 
-// SchemeHedged512 returns the hedged ML-KEM-512 KEM interface.
-func SchemeHedged512() kem.Scheme { return sch512Hedged }
-
 // Scheme1024 returns the ML-KEM-1024 KEM interface.
 func Scheme1024() kem.Scheme { return sch1024 }
-
-// SchemeHedged1024 returns the hedged ML-KEM-1024 KEM interface.
-func SchemeHedged1024() kem.Scheme { return sch1024Hedged }
 
 type PublicKey struct {
 	scheme   *scheme
@@ -110,15 +103,9 @@ func (p *PrivateKey) Public() kem.PublicKey {
 
 type scheme struct {
 	*params
-	hedged bool
 }
 
-func (s *scheme) Name() string {
-	if s.hedged {
-		return s.hedgedName
-	}
-	return s.name
-}
+func (s *scheme) Name() string { return s.name }
 
 func (s *scheme) newPrivateKey(seed []byte) *PrivateKey {
 	seed = append([]byte(nil), seed...)
@@ -145,7 +132,7 @@ func (s *scheme) DeriveKeyPair(seed []byte) (kem.PublicKey, kem.PrivateKey) {
 
 func (s *scheme) Encapsulate(pk kem.PublicKey) (ct, ss []byte, err error) {
 	pub, ok := pk.(*PublicKey)
-	if !ok || pub.scheme.params != s.params {
+	if !ok || pub.scheme != s {
 		return nil, nil, kem.ErrTypeMismatch
 	}
 	return s.encapsulate(pub.encapKey)
@@ -153,7 +140,7 @@ func (s *scheme) Encapsulate(pk kem.PublicKey) (ct, ss []byte, err error) {
 
 func (s *scheme) Decapsulate(sk kem.PrivateKey, ct []byte) ([]byte, error) {
 	priv, ok := sk.(*PrivateKey)
-	if !ok || priv.scheme.params != s.params {
+	if !ok || priv.scheme != s {
 		return nil, kem.ErrTypeMismatch
 	}
 	if len(ct) != s.ciphertextSize {

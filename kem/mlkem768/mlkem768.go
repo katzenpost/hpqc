@@ -1,7 +1,10 @@
 // SPDX-FileCopyrightText: © 2024 David Stainton
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Package mlkem768 provides a KEM wrapper that uses our KEM interfaces.
+// Package mlkem768 provides ML-KEM-768 through our KEM interfaces.
+//
+// Encapsulation pre-hashes m with SHA3-256 as round-3 Kyber did; FIPS 203
+// omits that step. Keys, ciphertexts and decapsulation are FIPS 203.
 package mlkem768
 
 import (
@@ -82,8 +85,7 @@ func (p *PrivateKey) Public() kem.PublicKey {
 }
 
 type scheme struct {
-	name   string
-	hedged bool
+	name string
 }
 
 func (s *scheme) Name() string {
@@ -110,10 +112,7 @@ func (s *scheme) Encapsulate(pk kem.PublicKey) (ct, ss []byte, err error) {
 	if !ok {
 		return nil, nil, kem.ErrTypeMismatch
 	}
-	if s.hedged {
-		return encapsulateHedged(pub.encapKey)
-	}
-	return mlkem768.Encapsulate(pub.encapKey)
+	return encapsulate(pub.encapKey)
 }
 
 func (s *scheme) Decapsulate(myPrivkey kem.PrivateKey, ct []byte) ([]byte, error) {
