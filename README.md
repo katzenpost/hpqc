@@ -16,6 +16,10 @@ protocol, transport or general-purpose cipher API of its own; if you need
 reviewed ML-KEM alone, Go's `crypto/mlkem` or [CIRCL](https://github.com/cloudflare/circl)
 is the better choice.
 
+hpqc's ML-KEM hashes the encapsulation randomness m with SHA3-256 before use,
+as round-3 Kyber did; FIPS 203 omits that step. Keys and ciphertexts are
+FIPS 203 compatible. X-Wing uses ML-KEM with the unhashed m.
+
 ```mermaid
 flowchart LR
   N["NIKE: X25519, X448, CTIDH"] -->|adapter| C{{combiner}}
