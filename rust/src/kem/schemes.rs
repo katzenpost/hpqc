@@ -18,13 +18,10 @@ static SCHEMES: OnceBox<Vec<Arc<dyn Scheme>>> = OnceBox::new();
 fn build() -> Vec<Arc<dyn Scheme>> {
     let x25519: Arc<dyn Scheme> = Arc::new(NikeKem::new(Arc::new(X25519)));
     let x448: Arc<dyn Scheme> = Arc::new(NikeKem::new(Arc::new(X448)));
-    let mlkem: [Arc<dyn Scheme>; 6] = [
+    let mlkem: [Arc<dyn Scheme>; 3] = [
         Arc::new(MlKem512::new()),
         Arc::new(MlKem768::new()),
         Arc::new(MlKem1024::new()),
-        Arc::new(MlKem512::hedged()),
-        Arc::new(MlKem768::hedged()),
-        Arc::new(MlKem1024::hedged()),
     ];
     let mlkem_x25519 = mlkem.clone().map(|m| {
         let name = format!("{}-X25519", m.name());

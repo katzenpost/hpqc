@@ -1,12 +1,11 @@
-//! ML-KEM (FIPS 203), wrapping the RustCrypto `ml-kem` crate.
+//! ML-KEM, wrapping the RustCrypto `ml-kem` crate.
 //!
 //! A private key encodes as the encapsulation key followed by the 64-byte
 //! seed `d || z`.
 //!
-//! The hedged variants restore round-3 Kyber's pre-hash: the encapsulation
-//! randomness `m` is replaced by `SHA3-256(m)` before use, hedging against a
-//! weak RNG. They are not FIPS 203, but share keys, ciphertexts and
-//! decapsulation with the standard variants.
+//! Encapsulation restores round-3 Kyber's pre-hash, which FIPS 203 omits:
+//! the randomness `m` is replaced by `SHA3-256(m)` before use, hedging
+//! against a weak RNG. Keys, ciphertexts and decapsulation are FIPS 203.
 
 use core::fmt;
 use core::marker::PhantomData;
@@ -43,8 +42,8 @@ pub trait Params:
     >
 {
     const NAME: &'static str;
-    const HEDGED_NAME: &'static str;
 
+    /// FIPS 203 `Encaps_internal`, without the pre-hash; for test vectors.
     #[doc(hidden)]
     fn encapsulate_deterministic(
         ek: &Self::EncapsulationKey,
@@ -53,10 +52,9 @@ pub trait Params:
 }
 
 macro_rules! params {
-    ($kem:ty, $name:literal, $hedged:literal) => {
+    ($kem:ty, $name:literal) => {
         impl Params for $kem {
             const NAME: &'static str = $name;
-            const HEDGED_NAME: &'static str = $hedged;
 
             fn encapsulate_deterministic(
                 ek: &Self::EncapsulationKey,
@@ -68,12 +66,11 @@ macro_rules! params {
     };
 }
 
-params!(ml_kem::MlKem512, "MLKEM512", "MLKEMHedged512");
-params!(ml_kem::MlKem768, "MLKEM768", "MLKEMHedged768");
-params!(ml_kem::MlKem1024, "MLKEM1024", "MLKEMHedged1024");
+params!(ml_kem::MlKem512, "MLKEM512");
+params!(ml_kem::MlKem768, "MLKEM768");
+params!(ml_kem::MlKem1024, "MLKEM1024");
 
 pub struct MlKem<P> {
-    hedged: bool,
     params: PhantomData<fn() -> P>,
 }
 
@@ -84,20 +81,8 @@ pub type MlKem1024 = MlKem<ml_kem::MlKem1024>;
 impl<P> MlKem<P> {
     pub const fn new() -> Self {
         Self {
-            hedged: false,
             params: PhantomData,
         }
-    }
-
-    pub const fn hedged() -> Self {
-        Self {
-            hedged: true,
-            params: PhantomData,
-        }
-    }
-
-    pub const fn is_hedged(&self) -> bool {
-        self.hedged
     }
 }
 
@@ -153,19 +138,16 @@ impl<P: Params> super::PrivateKey for PrivateKey<P> {
 }
 
 impl<P: Params> MlKem<P> {
-    /// Encapsulates with the caller's randomness `m`, which is hashed first
-    /// when the scheme is hedged. `m` must be uniformly random and never
-    /// reused; this is for test vectors.
+    /// Encapsulates with the caller's randomness `m`, which is hashed first.
+    /// `m` must be uniformly random and never reused; this is for test
+    /// vectors.
     pub fn encapsulate_deterministic(
         &self,
         public_key: &dyn super::PublicKey,
         m: &[u8; 32],
     ) -> Result<(Vec<u8>, SecretBytes)> {
         let pk: &PublicKey<P> = downcast(public_key)?;
-        let mut coins = Zeroizing::new(B32::from(*m));
-        if self.hedged {
-            coins.copy_from_slice(&Sha3_256::digest(m));
-        }
+        let coins = Zeroizing::new(B32::from(<[u8; 32]>::from(Sha3_256::digest(m))));
         let (ct, ss) = P::encapsulate_deterministic(&pk.0, &coins);
         Ok((ct.to_vec(), Zeroizing::new(ss.to_vec())))
     }
@@ -173,7 +155,7 @@ impl<P: Params> MlKem<P> {
 
 impl<P: Params> super::Scheme for MlKem<P> {
     fn name(&self) -> &str {
-        if self.hedged { P::HEDGED_NAME } else { P::NAME }
+        P::NAME
     }
 
     fn public_key_size(&self) -> usize {
@@ -255,9 +237,6 @@ mod tests {
             Box::new(MlKem512::new()),
             Box::new(MlKem768::new()),
             Box::new(MlKem1024::new()),
-            Box::new(MlKem512::hedged()),
-            Box::new(MlKem768::hedged()),
-            Box::new(MlKem1024::hedged()),
         ]
     }
 
@@ -270,7 +249,7 @@ mod tests {
 
     #[test]
     fn sizes() {
-        let sizes: Vec<_> = all()[..3]
+        let sizes: Vec<_> = all()
             .iter()
             .map(|s| (s.public_key_size(), s.ciphertext_size()))
             .collect();
@@ -301,26 +280,31 @@ mod tests {
         }
     }
 
-    fn check_hedging<P: Params>() {
+    fn check_pre_hash<P: Params>() {
         let rng = &mut crate::util::rng();
-        let (standard, hedged) = (MlKem::<P>::new(), MlKem::<P>::hedged());
-        let sk = standard.generate_key(rng);
+        let kem = MlKem::<P>::new();
+        let sk = kem.generate_key(rng);
         let pk = sk.public_key();
         let m = [7; 32];
-        let (ct, ss) = hedged.encapsulate_deterministic(&*pk, &m).unwrap();
-        let m_hash: [u8; 32] = Sha3_256::digest(m).into();
+        let (ct, ss) = kem.encapsulate_deterministic(&*pk, &m).unwrap();
+        let ek = &downcast::<PublicKey<P>>(&*pk).unwrap().0;
+        let m_hash = B32::from(<[u8; 32]>::from(Sha3_256::digest(m)));
+        let (want_ct, want_ss) = P::encapsulate_deterministic(ek, &m_hash);
         assert_eq!(
-            standard.encapsulate_deterministic(&*pk, &m_hash).unwrap(),
-            (ct.clone(), ss.clone())
+            (ct.clone(), ss.to_vec()),
+            (want_ct.to_vec(), want_ss.to_vec())
         );
-        assert_ne!(standard.encapsulate_deterministic(&*pk, &m).unwrap().0, ct);
-        assert_eq!(hedged.decapsulate(&*sk, &ct).unwrap(), ss);
+        assert_ne!(
+            P::encapsulate_deterministic(ek, &B32::from(m)).0.to_vec(),
+            ct
+        );
+        assert_eq!(kem.decapsulate(&*sk, &ct).unwrap(), ss);
     }
 
     #[test]
-    fn hedged_hashes_the_randomness() {
-        check_hedging::<ml_kem::MlKem512>();
-        check_hedging::<ml_kem::MlKem768>();
-        check_hedging::<ml_kem::MlKem1024>();
+    fn encapsulation_hashes_the_randomness() {
+        check_pre_hash::<ml_kem::MlKem512>();
+        check_pre_hash::<ml_kem::MlKem768>();
+        check_pre_hash::<ml_kem::MlKem1024>();
     }
 }

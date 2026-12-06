@@ -35,9 +35,9 @@ testvectors/
 ├── kem/                        # KEM vectors
 │   ├── mlkem{512,1024}_{keygen,encapdecap,keycheck}.json
 │   │                           #   NIST ACVP, copied from Cryptlib; 768 is in kem/mlkem768/testdata
-│   ├── mlkem768_hedged.json    #   hedged ML-KEM-768, from Go
+│   ├── mlkem768_hedged.json    #   ML-KEM-768 (m pre-hash), from Go
 │   ├── lean_mlkem{512,1024}_hedged_vectors.json
-│   │                           #   hedged ML-KEM-512/1024, from Cryptlib
+│   │                           #   ML-KEM-512/1024 (m pre-hash), from Cryptlib
 │   └── mceliece.json           #   Classic McEliece key derivation and decapsulation
 ├── wycheproof/                 # selected C2SP Wycheproof JSON files and Apache-2.0 license
 │   ├── mlkem_{512,768,1024}_test.json

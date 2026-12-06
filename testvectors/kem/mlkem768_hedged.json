@@ -2,7 +2,7 @@
   "format_version": 1,
   "generator": "github.com/katzenpost/hpqc/testvectors/cmd/generate",
   "primitive": "mlkem768_hedged",
-  "description": "Hedged ML-KEM-768 (hpqc \"MLKEMHedged768\"): FIPS 203 ML-KEM-768 with round-3 Kyber's pre-hash of m restored, H = SHA3-256. Key generation from (d, z) is FIPS 203 KeyGen_internal. Encapsulation of m is FIPS 203 Encaps_internal(ek, m_hash), where m_hash = SHA3-256(m). Decapsulating the ciphertext yields the shared secret. Not FIPS 203 conformant.",
+  "description": "ML-KEM-768 as hpqc implements it (hpqc \"MLKEM768\"): FIPS 203 ML-KEM-768 with round-3 Kyber's pre-hash of m restored, H = SHA3-256. Key generation from (d, z) is FIPS 203 KeyGen_internal. Encapsulation of m is FIPS 203 Encaps_internal(ek, m_hash), where m_hash = SHA3-256(m). Decapsulating the ciphertext yields the shared secret. Not FIPS 203 conformant.",
   "vectors": [
     {
       "name": "hedged_case_1",

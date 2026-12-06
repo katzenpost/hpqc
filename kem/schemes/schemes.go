@@ -88,11 +88,8 @@ var allSchemes = []kem.Scheme{
 	// post quantum KEM schemes
 
 	mlkem.Scheme512(),
-	mlkem.SchemeHedged512(),
 	mlkem768.Scheme(),
-	mlkem768.SchemeHedged(),
 	mlkem.Scheme1024(),
-	mlkem.SchemeHedged1024(),
 	sntrup.Scheme(),
 	hqc.Scheme128(),
 	hqc.Scheme192(),
@@ -132,13 +129,6 @@ var allSchemes = []kem.Scheme{
 		},
 	),
 	mustCombine(
-		"MLKEMHedged512-X25519",
-		[]kem.Scheme{
-			adapter.FromNIKE(x25519.Scheme(rand.Reader)),
-			mlkem.SchemeHedged512(),
-		},
-	),
-	mustCombine(
 		"MLKEM768-X25519",
 		[]kem.Scheme{
 			adapter.FromNIKE(x25519.Scheme(rand.Reader)),
@@ -146,24 +136,10 @@ var allSchemes = []kem.Scheme{
 		},
 	),
 	mustCombine(
-		"MLKEMHedged768-X25519",
-		[]kem.Scheme{
-			adapter.FromNIKE(x25519.Scheme(rand.Reader)),
-			mlkem768.SchemeHedged(),
-		},
-	),
-	mustCombine(
 		"MLKEM1024-X25519",
 		[]kem.Scheme{
 			adapter.FromNIKE(x25519.Scheme(rand.Reader)),
 			mlkem.Scheme1024(),
-		},
-	),
-	mustCombine(
-		"MLKEMHedged1024-X25519",
-		[]kem.Scheme{
-			adapter.FromNIKE(x25519.Scheme(rand.Reader)),
-			mlkem.SchemeHedged1024(),
 		},
 	),
 	mustCombine(
