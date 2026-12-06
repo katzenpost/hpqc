@@ -266,6 +266,14 @@ var allSchemes = []kem.Scheme{
 			circlkem.FromCircl(mceliece8192128f.Scheme()),
 		},
 	),
+	mustCombine(
+		"MLKEM768-mceliece348864-X25519",
+		[]kem.Scheme{
+			adapter.FromNIKE(x25519.Scheme(rand.Reader)),
+			mlkem768.Scheme(),
+			circlkem.FromCircl(mceliece348864.Scheme()),
+		},
+	),
 }
 
 var allSchemeNames map[string]kem.Scheme
