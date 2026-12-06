@@ -180,6 +180,18 @@ var allSchemes = []kem.Scheme{
 		},
 	),
 
+	// Three legs: module-LWE, curve discrete log and quasi-cyclic syndrome
+	// decoding, so the hybrid holds if any one of those problems is hard.
+	// The HQC leg is spec v5.0 (go-hqc); its wire format changes with v5.1 / FIPS 207.
+	mustCombine(
+		"MLKEM768-X25519-HQC",
+		[]kem.Scheme{
+			mlkem768.Scheme(),
+			adapter.FromNIKE(x25519.Scheme(rand.Reader)),
+			hqc.Scheme128(),
+		},
+	),
+
 	mustCombine(
 		"FrodoKEM-640-SHAKE-X448",
 		[]kem.Scheme{
