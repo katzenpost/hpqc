@@ -53,6 +53,24 @@ security property; see [docs/constructions.md](constructions.md). The
 adapter and combiner also build schemes that are not registered, from any
 NIKE and any set of KEMs.
 
+#### Deterministic encapsulation
+
+These schemes implement `kem.DeterministicEncapsulator`
+([constructions.md](constructions.md#deterministic-encapsulation)). A hybrid
+built with the combiner supports it when every leg does, with the legs' seeds
+concatenated in leg order.
+
+| Scheme | Deterministic encapsulation | Seed |
+|---|---|---|
+| `MLKEM512`, `MLKEM768`, `MLKEM1024` | yes | 32 bytes: m, pre-hashed with SHA3-256 as `Encapsulate` does |
+| `HQC-128`, `HQC-192`, `HQC-256` | yes | 32, 40, 48 bytes: m (16, 24, 32) followed by the 16-byte salt |
+| `FrodoKEM-640-SHAKE` | yes | circl's `EncapsulationSeedSize`, 16 bytes |
+| Classic McEliece, all ten parameter sets | yes | circl's `EncapsulationSeedSize`, 48 bytes |
+| `sntrup4591761` | yes | 32 bytes |
+| `x25519`, `x448`, `ctidh511`, `ctidh512`, `ctidh1024`, `ctidh2048` (NIKEs through the adapter) | yes | 32 bytes: the ephemeral key pair is `DeriveKeyPair(seed)` |
+| Every combiner hybrid of the above, including `MLKEM768-X25519`, `MLKEM1024-X448`, `MLKEM768-X25519-HQC`, `Kyber768-X25519`, the HQC, FrodoKEM, NTRU Prime, Classic McEliece and CTIDH hybrids | yes | the legs' seeds concatenated; `MLKEM768-X25519` takes 64 bytes (32 for ML-KEM, 32 for X25519) |
+| `XWING` | no | `filippo.io/mlkem768/xwing` exports no derandomized encapsulation; `kem.EncapsulateDeterministically` returns `kem.ErrNoDeterministicEncapsulation` |
+
 ### Signatures
 
 | Primitive | Name | Security |
