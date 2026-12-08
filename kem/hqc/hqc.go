@@ -12,7 +12,9 @@
 package hqc
 
 import (
+	"bytes"
 	"crypto/hmac"
+	"fmt"
 
 	gohqc "github.com/shurlinet/go-hqc"
 
@@ -20,9 +22,10 @@ import (
 )
 
 var (
-	_ kem.Scheme     = (*scheme)(nil)
-	_ kem.PublicKey  = (*PublicKey)(nil)
-	_ kem.PrivateKey = (*PrivateKey)(nil)
+	_ kem.Scheme                    = (*scheme)(nil)
+	_ kem.DeterministicEncapsulator = (*scheme)(nil)
+	_ kem.PublicKey                 = (*PublicKey)(nil)
+	_ kem.PrivateKey                = (*PrivateKey)(nil)
 )
 
 // clone returns a fresh copy of b so that callers retain the bytes after
@@ -92,7 +95,11 @@ type scheme struct {
 	derive      func(seed []byte) (sk, pk []byte, err error)
 	extractPub  func(sk []byte) (pk []byte, err error)
 	encapsulate func(pk []byte) (ct, ss []byte, err error)
-	decapsulate func(sk, ct []byte) (ss []byte, err error)
+	// encapsulateDerand is encapsulate with m || salt read from seed.
+	encapsulateDerand func(pk, seed []byte) (ct, ss []byte, err error)
+	// encapsSeedSize is len(m) + len(salt) for the parameter set.
+	encapsSeedSize int
+	decapsulate    func(sk, ct []byte) (ss []byte, err error)
 }
 
 func (s *scheme) Name() string { return s.name }
@@ -201,6 +208,15 @@ var (
 			ss, ct = ek.Encapsulate()
 			return ct, ss, nil
 		},
+		encapsSeedSize: 16 + 16, // m (16 bytes) || salt (16 bytes)
+		encapsulateDerand: func(pk, seed []byte) (ct, ss []byte, err error) {
+			ek, err := gohqc.ParseEncapsulationKey128(pk)
+			if err != nil {
+				return nil, nil, err
+			}
+			ss, ct = ek.EncapsulateWithEntropy(bytes.NewReader(seed))
+			return ct, ss, nil
+		},
 		decapsulate: func(sk, ct []byte) ([]byte, error) {
 			dk, err := gohqc.ParseDecapsulationKey128(sk)
 			if err != nil {
@@ -248,6 +264,15 @@ var (
 				return nil, nil, err
 			}
 			ss, ct = ek.Encapsulate()
+			return ct, ss, nil
+		},
+		encapsSeedSize: 24 + 16, // m (24 bytes) || salt (16 bytes)
+		encapsulateDerand: func(pk, seed []byte) (ct, ss []byte, err error) {
+			ek, err := gohqc.ParseEncapsulationKey192(pk)
+			if err != nil {
+				return nil, nil, err
+			}
+			ss, ct = ek.EncapsulateWithEntropy(bytes.NewReader(seed))
 			return ct, ss, nil
 		},
 		decapsulate: func(sk, ct []byte) ([]byte, error) {
@@ -299,6 +324,15 @@ var (
 			ss, ct = ek.Encapsulate()
 			return ct, ss, nil
 		},
+		encapsSeedSize: 32 + 16, // m (32 bytes) || salt (16 bytes)
+		encapsulateDerand: func(pk, seed []byte) (ct, ss []byte, err error) {
+			ek, err := gohqc.ParseEncapsulationKey256(pk)
+			if err != nil {
+				return nil, nil, err
+			}
+			ss, ct = ek.EncapsulateWithEntropy(bytes.NewReader(seed))
+			return ct, ss, nil
+		},
 		decapsulate: func(sk, ct []byte) ([]byte, error) {
 			dk, err := gohqc.ParseDecapsulationKey256(sk)
 			if err != nil {
@@ -318,3 +352,23 @@ func Scheme192() kem.Scheme { return hqc192 }
 
 // Scheme256 returns the HQC-256 (NIST level 5) KEM scheme.
 func Scheme256() kem.Scheme { return hqc256 }
+
+// EncapsulationSeedSize is the seed length EncapsulateDeterministically
+// takes: the HQC message m (16, 24 or 32 bytes for HQC-128, -192 and -256)
+// followed by the 16-byte salt, in the order the reference encapsulation
+// draws them.
+func (s *scheme) EncapsulationSeedSize() int { return s.encapsSeedSize }
+
+// EncapsulateDeterministically encapsulates to pk with m and salt taken from
+// seed instead of the system RNG; otherwise it is Encapsulate.
+func (s *scheme) EncapsulateDeterministically(pk kem.PublicKey, seed []byte) (ct, ss []byte, err error) {
+	pub, ok := pk.(*PublicKey)
+	if !ok || pub.scheme != s {
+		return nil, nil, kem.ErrTypeMismatch
+	}
+	if len(seed) != s.encapsSeedSize {
+		return nil, nil, fmt.Errorf("%s: %w: len(seed) %d != %d",
+			s.name, kem.ErrSeedSize, len(seed), s.encapsSeedSize)
+	}
+	return s.encapsulateDerand(pub.bytes, seed)
+}

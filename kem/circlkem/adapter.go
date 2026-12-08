@@ -5,12 +5,15 @@
 package circlkem
 
 import (
+	"fmt"
+
 	circlKem "github.com/katzenpost/circl/kem"
 
 	"github.com/katzenpost/hpqc/kem"
 )
 
 var _ kem.Scheme = (*Scheme)(nil)
+var _ kem.DeterministicEncapsulator = (*Scheme)(nil)
 var _ kem.PublicKey = (*PublicKey)(nil)
 var _ kem.PrivateKey = (*PrivateKey)(nil)
 
@@ -128,4 +131,21 @@ func (s *Scheme) SeedSize() int       { return s.inner.SeedSize() }
 func (s *Scheme) DeriveKeyPair(seed []byte) (kem.PublicKey, kem.PrivateKey) {
 	pk, sk := s.inner.DeriveKeyPair(seed)
 	return &PublicKey{key: pk, scheme: s}, &PrivateKey{key: sk, scheme: s}
+}
+
+// EncapsulationSeedSize is the wrapped circl scheme's encapsulation seed size.
+func (s *Scheme) EncapsulationSeedSize() int { return s.inner.EncapsulationSeedSize() }
+
+// EncapsulateDeterministically is the wrapped circl scheme's deterministic
+// encapsulation.
+func (s *Scheme) EncapsulateDeterministically(pk kem.PublicKey, seed []byte) (ct, ss []byte, err error) {
+	wrapper, ok := pk.(*PublicKey)
+	if !ok || wrapper.scheme != s {
+		return nil, nil, kem.ErrTypeMismatch
+	}
+	if len(seed) != s.inner.EncapsulationSeedSize() {
+		return nil, nil, fmt.Errorf("%s: %w: len(seed) %d != %d",
+			s.Name(), kem.ErrSeedSize, len(seed), s.inner.EncapsulationSeedSize())
+	}
+	return s.inner.EncapsulateDeterministically(wrapper.key, seed)
 }
