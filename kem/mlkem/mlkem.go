@@ -15,6 +15,7 @@ import (
 	"crypto/hmac"
 	"crypto/rand"
 	"errors"
+	"fmt"
 
 	"github.com/katzenpost/hpqc/kem"
 )
@@ -22,12 +23,17 @@ import (
 const (
 	SeedSize      = 64
 	SharedKeySize = 32
+
+	// EncapsulationSeedSize is the length of the message m that
+	// EncapsulateDeterministically takes.
+	EncapsulationSeedSize = 32
 )
 
 var (
-	_ kem.Scheme     = (*scheme)(nil)
-	_ kem.PublicKey  = (*PublicKey)(nil)
-	_ kem.PrivateKey = (*PrivateKey)(nil)
+	_ kem.Scheme                    = (*scheme)(nil)
+	_ kem.DeterministicEncapsulator = (*scheme)(nil)
+	_ kem.PublicKey                 = (*PublicKey)(nil)
+	_ kem.PrivateKey                = (*PrivateKey)(nil)
 )
 
 var errKeyMismatch = errors.New("mlkem: encapsulation key does not match seed")
@@ -178,3 +184,23 @@ func (s *scheme) SharedKeySize() int  { return SharedKeySize }
 func (s *scheme) PrivateKeySize() int { return s.publicKeySize + SeedSize }
 func (s *scheme) PublicKeySize() int  { return s.publicKeySize }
 func (s *scheme) SeedSize() int       { return SeedSize }
+
+// EncapsulationSeedSize is the seed length EncapsulateDeterministically
+// takes: the 32-byte message m, before the SHA3-256 pre-hash.
+func (s *scheme) EncapsulationSeedSize() int { return EncapsulationSeedSize }
+
+// EncapsulateDeterministically encapsulates to pk with the fixed message
+// seed in place of a random m. As in Encapsulate, m is pre-hashed with
+// SHA3-256 before FIPS 203 Encaps_internal, so the output equals that of
+// Encapsulate when its RNG returned seed.
+func (s *scheme) EncapsulateDeterministically(pk kem.PublicKey, seed []byte) (ct, ss []byte, err error) {
+	pub, ok := pk.(*PublicKey)
+	if !ok || pub.scheme != s {
+		return nil, nil, kem.ErrTypeMismatch
+	}
+	if len(seed) != EncapsulationSeedSize {
+		return nil, nil, fmt.Errorf("%s: %w: len(seed) %d != %d",
+			s.name, kem.ErrSeedSize, len(seed), EncapsulationSeedSize)
+	}
+	return s.encapsulateDerand(pub.encapKey, seed)
+}

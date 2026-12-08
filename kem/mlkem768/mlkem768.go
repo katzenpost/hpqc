@@ -10,6 +10,7 @@ package mlkem768
 import (
 	"crypto/hmac"
 	"errors"
+	"fmt"
 
 	"filippo.io/mlkem768"
 
@@ -22,10 +23,15 @@ const (
 	CiphertextSize = mlkem768.CiphertextSize
 	PublicKeySize  = mlkem768.EncapsulationKeySize
 	PrivateKeySize = PublicKeySize + SeedSize // encap key + seed (d || z)
+
+	// EncapsulationSeedSize is the length of the message m that
+	// EncapsulateDeterministically takes.
+	EncapsulationSeedSize = 32
 )
 
 // tell the type checker that we obey these interfaces
 var _ kem.Scheme = (*scheme)(nil)
+var _ kem.DeterministicEncapsulator = (*scheme)(nil)
 var _ kem.PublicKey = (*PublicKey)(nil)
 var _ kem.PrivateKey = (*PrivateKey)(nil)
 
@@ -98,13 +104,13 @@ func (a *scheme) GenerateKeyPair() (kem.PublicKey, kem.PrivateKey, error) {
 		return nil, nil, err
 	}
 	return &PublicKey{
-			scheme:   a,
-			encapKey: dk.EncapsulationKey(),
-		}, &PrivateKey{
-			scheme:   a,
-			encapKey: dk.EncapsulationKey(),
-			decapKey: dk.Bytes(),
-		}, nil
+		scheme:   a,
+		encapKey: dk.EncapsulationKey(),
+	}, &PrivateKey{
+		scheme:   a,
+		encapKey: dk.EncapsulationKey(),
+		decapKey: dk.Bytes(),
+	}, nil
 }
 
 func (s *scheme) Encapsulate(pk kem.PublicKey) (ct, ss []byte, err error) {
@@ -169,15 +175,37 @@ func (s *scheme) DeriveKeyPair(seed []byte) (kem.PublicKey, kem.PrivateKey) {
 		panic(err)
 	}
 	return &PublicKey{
-			scheme:   s,
-			encapKey: dk.EncapsulationKey(),
-		}, &PrivateKey{
-			scheme:   s,
-			encapKey: dk.EncapsulationKey(),
-			decapKey: dk.Bytes(),
-		}
+		scheme:   s,
+		encapKey: dk.EncapsulationKey(),
+	}, &PrivateKey{
+		scheme:   s,
+		encapKey: dk.EncapsulationKey(),
+		decapKey: dk.Bytes(),
+	}
 }
 
 func (s *scheme) SeedSize() int {
 	return SeedSize
+}
+
+// EncapsulationSeedSize is the seed length EncapsulateDeterministically
+// takes: the 32-byte message m, before the SHA3-256 pre-hash.
+func (s *scheme) EncapsulationSeedSize() int {
+	return EncapsulationSeedSize
+}
+
+// EncapsulateDeterministically encapsulates to pk with the fixed message
+// seed in place of a random m. As in Encapsulate, m is pre-hashed with
+// SHA3-256 before FIPS 203 Encaps_internal, so the output equals that of
+// Encapsulate when its RNG returned seed.
+func (s *scheme) EncapsulateDeterministically(pk kem.PublicKey, seed []byte) (ct, ss []byte, err error) {
+	pub, ok := pk.(*PublicKey)
+	if !ok || pub.scheme != s {
+		return nil, nil, kem.ErrTypeMismatch
+	}
+	if len(seed) != EncapsulationSeedSize {
+		return nil, nil, fmt.Errorf("mlkem768: %w: len(seed) %d != %d",
+			kem.ErrSeedSize, len(seed), EncapsulationSeedSize)
+	}
+	return encapsulateDerand(pub.encapKey, seed)
 }
