@@ -1,12 +1,15 @@
 package main
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 
 	"filippo.io/mldsa"
 	circlschemes "github.com/katzenpost/circl/kem/schemes"
 
+	"github.com/katzenpost/hpqc/kem"
 	kemschemes "github.com/katzenpost/hpqc/kem/schemes"
 	"github.com/katzenpost/hpqc/nike"
 	nikeschemes "github.com/katzenpost/hpqc/nike/schemes"
@@ -213,6 +216,102 @@ func genMcEliece() vectorFile {
 			"public and private keys are recorded as SHA-256 digests of those encodings because " +
 			"they are large. The ciphertext and shared secret come from circl's " +
 			"EncapsulateDeterministically with a fixed encapsulation seed. Vectors are deterministic.",
+		Vectors: vs,
+	}
+}
+
+// ===== Deterministic KEM encapsulation =====
+//
+// kem.DeterministicEncapsulator (kem/deterministic.go) drives a scheme's
+// encapsulation from a seed instead of the system RNG, so that protocol
+// transcripts built on hpqc KEMs (PQ Noise handshakes, for one) can be
+// reproduced. Each vector derives a key pair with DeriveKeyPair, then
+// encapsulates with EncapsulateDeterministically; the generator checks
+// that Decapsulate agrees before recording. What the seed means per scheme:
+//
+//   - NIKE adapter (x25519, x448): the ephemeral key pair is
+//     DeriveKeyPair(seed); the ciphertext is its public key.
+//   - MLKEM512/768/1024: seed is m, pre-hashed with SHA3-256 before FIPS 203
+//     Encaps_internal, as hpqc's Encapsulate does.
+//   - HQC: seed is m || salt (16/24/32 + 16 bytes).
+//   - combiner hybrids: the legs' seeds concatenated in registration order.
+
+type kemDeterministicVector struct {
+	Name                 string `json:"name"`
+	Scheme               string `json:"scheme"`
+	KeySeedHex           string `json:"key_seed_hex"`
+	PublicKeyHex         string `json:"public_key_hex"`
+	PrivateKeyHex        string `json:"private_key_hex"`
+	EncapsulationSeedHex string `json:"encapsulation_seed_hex"`
+	CiphertextHex        string `json:"ciphertext_hex"`
+	SharedSecretHex      string `json:"shared_secret_hex"`
+}
+
+func genKEMDeterministicEncaps() vectorFile {
+	names := []string{
+		"x25519", "x448",
+		"MLKEM512", "MLKEM768", "MLKEM1024",
+		"HQC-128",
+		"MLKEM768-X25519", "MLKEM1024-X448", "MLKEM768-X25519-HQC",
+	}
+	var vs []kemDeterministicVector
+	for _, name := range names {
+		scheme := kemschemes.ByName(name)
+		if scheme == nil {
+			panic("kem deterministic: unknown scheme " + name)
+		}
+		d, ok := scheme.(kem.DeterministicEncapsulator)
+		if !ok {
+			panic("kem deterministic: " + name + " lacks deterministic encapsulation")
+		}
+		for i := 1; i <= 3; i++ {
+			vname := fmt.Sprintf("%s/case_%d", name, i)
+			keySeed := deterministicBytes("kem_deterministic_key_seed", vname, scheme.SeedSize())
+			encSeed := deterministicBytes("kem_deterministic_encaps_seed", vname, d.EncapsulationSeedSize())
+			pk, sk := scheme.DeriveKeyPair(keySeed)
+			ct, ss, err := d.EncapsulateDeterministically(pk, encSeed)
+			must(err)
+			ct2, ss2, err := d.EncapsulateDeterministically(pk, encSeed)
+			must(err)
+			if !bytes.Equal(ct, ct2) || !bytes.Equal(ss, ss2) {
+				panic("kem deterministic: " + vname + " is not deterministic")
+			}
+			ssDec, err := scheme.Decapsulate(sk, ct)
+			must(err)
+			if !bytes.Equal(ss, ssDec) {
+				panic("kem deterministic: " + vname + ": decapsulation mismatch")
+			}
+			pkb, err := pk.MarshalBinary()
+			must(err)
+			skb, err := sk.MarshalBinary()
+			must(err)
+			vs = append(vs, kemDeterministicVector{
+				Name:                 vname,
+				Scheme:               name,
+				KeySeedHex:           hex.EncodeToString(keySeed),
+				PublicKeyHex:         hex.EncodeToString(pkb),
+				PrivateKeyHex:        hex.EncodeToString(skb),
+				EncapsulationSeedHex: hex.EncodeToString(encSeed),
+				CiphertextHex:        hex.EncodeToString(ct),
+				SharedSecretHex:      hex.EncodeToString(ss),
+			})
+		}
+	}
+	return vectorFile{
+		FormatVersion: formatVersion,
+		Generator:     generatorName,
+		Primitive:     "kem_deterministic_encaps",
+		Description: "Deterministic (seeded) encapsulation of the registered KEM schemes that " +
+			"implement kem.DeterministicEncapsulator. The key pair is kem.Scheme.DeriveKeyPair(key_seed) " +
+			"of the named scheme, encoded with MarshalBinary; the ciphertext and shared secret are " +
+			"EncapsulateDeterministically(public_key, encapsulation_seed), and Decapsulate(private_key, " +
+			"ciphertext) returns the shared secret. The seed means: for a NIKE through the adapter " +
+			"(x25519, x448) the ephemeral key pair is DeriveKeyPair(seed) and the ciphertext is its " +
+			"public key; for MLKEM512/768/1024 the seed is the 32-byte m, pre-hashed with SHA3-256 " +
+			"before FIPS 203 Encaps_internal as hpqc's Encapsulate does; for HQC it is m || salt; " +
+			"for a combiner hybrid it is the legs' seeds concatenated in the hybrid's leg order. " +
+			"Randomized Encapsulate produces the same bytes when its RNG draws the seed. " +
+			"Vectors are deterministic: regenerating does not change the bytes.",
 		Vectors: vs,
 	}
 }
