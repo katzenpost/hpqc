@@ -10,7 +10,7 @@ hpqc/
 │   ├── nike.go              #   Scheme, PublicKey, PrivateKey interfaces
 │   ├── x25519/, x448/
 │   ├── ctidh/               #   CTIDH 511, 512, 1024, 2048 (cgo)
-│   ├── hybrid/              #   two-NIKE hybrids: X25519-CTIDH1024, CTIDH1024-X448, ...
+│   ├── hybrid/              #   hybrids of two or more NIKEs: X25519-CTIDH1024, ...
 │   ├── diffiehellman/       #   classical MODP4096 DH, not registered
 │   ├── pem/                 #   PEM encoding of NIKE keys
 │   └── schemes/             #   ByName registry

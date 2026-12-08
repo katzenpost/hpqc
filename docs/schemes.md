@@ -23,6 +23,10 @@ has `ByName` and `All`.
 same wire layout, X25519 first; new code should use `X25519-CTIDH1024`, whose
 name matches it.
 
+`nike/hybrid` also builds hybrids that are not registered, from two or more
+NIKEs, with `hybrid.New(name, legs...)`; see
+[docs/constructions.md](constructions.md#hybrid-nike).
+
 The classical Diffie-Hellman group in `nike/diffiehellman` (MODP4096 from
 RFC 3526) implements the NIKE interface but is not registered.
 
@@ -77,7 +81,7 @@ schemes are constructed directly rather than looked up by name.
 |---|---|---|---|
 | NIKE | X25519 | `hpqc.nike.x25519.X25519` (`x25519`) | classic |
 | NIKE | CTIDH | `hpqc.nike.ctidh511.CTIDH511`, and likewise for 512, 1024 and 2048 (`ctidh511`, ...) | post-quantum |
-| NIKE | Any two NIKEs | `hpqc.nike.hybrid.HybridNIKE` | hybrid |
+| NIKE | Any two NIKEs (the Go port takes two or more) | `hpqc.nike.hybrid.HybridNIKE` | hybrid |
 | Protocol | MKEM over any NIKE | `hpqc.protocols.mkem.MKEMScheme` | as the NIKE |
 | Protocol | Sealed box over any NIKE | `hpqc.protocols.sealedbox.SealedBoxScheme` | as the NIKE |
 | Signature | Ed25519, verify only | `hpqc.sign.ed25519.Ed25519Scheme` (`Ed25519`) | classic |

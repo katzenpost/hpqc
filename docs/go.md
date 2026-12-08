@@ -24,6 +24,23 @@ Code written against `nike.Scheme`, such as a double ratchet, moves to a
 post-quantum hybrid by changing the name, for example to `X25519-CTIDH1024`
 (also `hybrid.X25519CTIDH1024` in `nike/hybrid`).
 
+`nike/hybrid` combines two or more NIKEs into one NIKE
+([constructions.md](constructions.md#hybrid-nike)); the registered hybrids
+are two-leg instances, and `hybrid.New` builds others:
+
+```go
+import (
+	"github.com/katzenpost/hpqc/nike/ctidh/ctidh1024"
+	"github.com/katzenpost/hpqc/nike/hybrid"
+	"github.com/katzenpost/hpqc/nike/x25519"
+	"github.com/katzenpost/hpqc/nike/x448"
+	"github.com/katzenpost/hpqc/rand"
+)
+
+scheme, err := hybrid.New("X25519-X448-CTIDH1024",
+	x25519.Scheme(rand.Reader), x448.Scheme(rand.Reader), ctidh1024.Scheme())
+```
+
 ## KEM
 
 ```go
