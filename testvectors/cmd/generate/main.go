@@ -99,6 +99,7 @@ func main() {
 	writeFile(*out, "kem/mlkem768_hedged.json", genMLKEMHedged768())
 	writeFile(*out, "kem/mceliece.json", genMcEliece())
 	writeFile(*out, "kem/deterministic_encaps.json", genKEMDeterministicEncaps())
+	writeFile(*out, "kem/sntrup761.json", genSntrup761())
 
 	writeFile(*out, "nike/schemes.json", genNIKESchemes())
 	writeFile(*out, "protocols/sealedbox.json", genSealedBox())
