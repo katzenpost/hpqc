@@ -53,6 +53,19 @@ ct, secret, err := scheme.Encapsulate(pub)
 secret2, err := scheme.Decapsulate(priv, ct) // equal to secret
 ```
 
+For reproducible test vectors and transcripts, schemes that implement
+`kem.DeterministicEncapsulator` ([schemes.md](schemes.md#deterministic-encapsulation)
+lists them) encapsulate from a seed instead of the system RNG:
+
+```go
+scheme := schemes.ByName("MLKEM768-X25519")
+seedSize, err := kem.EncapsulationSeedSize(scheme) // 64: ML-KEM m, then the X25519 seed
+ct, secret, err := kem.EncapsulateDeterministically(scheme, pub, seed)
+```
+
+The randomized path is untouched: `Encapsulate` yields the same bytes when its
+RNG draws the seed, and either ciphertext decapsulates the same.
+
 ## Signatures
 
 ```go

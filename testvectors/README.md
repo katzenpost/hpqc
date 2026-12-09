@@ -38,7 +38,9 @@ testvectors/
 │   ├── mlkem768_hedged.json    #   ML-KEM-768 (m pre-hash), from Go
 │   ├── lean_mlkem{512,1024}_hedged_vectors.json
 │   │                           #   ML-KEM-512/1024 (m pre-hash), from Cryptlib
-│   └── mceliece.json           #   Classic McEliece key derivation and decapsulation
+│   ├── mceliece.json           #   Classic McEliece key derivation and decapsulation
+│   └── deterministic_encaps.json
+│                               #   seeded encapsulation of the registered KEMs (kem.DeterministicEncapsulator)
 ├── wycheproof/                 # selected C2SP Wycheproof JSON files and Apache-2.0 license
 │   ├── mlkem_{512,768,1024}_test.json
 │   └── mldsa_{44,65,87}_verify_test.json

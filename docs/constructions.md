@@ -39,6 +39,11 @@ DECAPSULATE(sk_recipient, ct = pk_eph):
 The deployed PRF is a BLAKE2b XOF keyed by `ss`, or by BLAKE2b-256 of `ss`
 when `ss` is not 32 bytes.
 
+The adapter also implements deterministic encapsulation
+(`kem.DeterministicEncapsulator`, 32-byte seed): the ephemeral key pair is
+`DeriveKeyPair(seed)`, which runs the NIKE's key generation over a BLAKE2b XOF
+seeded with BLAKE2b-256(seed), and the rest is `ENCAPSULATE` unchanged.
+
 ## Hybrid NIKE
 
 `nike/hybrid` combines two or more NIKEs into one NIKE by concatenation. A
@@ -80,6 +85,35 @@ return hash_1 XOR ... XOR hash_n
 
 This is why hpqc registers its own `MLKEM768-X25519` alongside `XWING`, which
 pre-combines the same two primitives.
+
+A combined KEM encapsulates deterministically when every leg does: its seed
+is the legs' encapsulation seeds concatenated in leg order, as its
+`DeriveKeyPair` seed is, and each leg encapsulates from its slice. If any leg
+lacks deterministic encapsulation the hybrid reports a seed size of 0 and
+`EncapsulateDeterministically` fails naming that leg.
+
+## Deterministic encapsulation
+
+`kem.Scheme.Encapsulate` draws from the system RNG. Schemes that can instead
+be driven from a seed implement the optional interface
+
+```go
+type DeterministicEncapsulator interface {
+	EncapsulationSeedSizer // EncapsulationSeedSize() int
+	EncapsulateDeterministically(pk PublicKey, seed []byte) (ct, ss []byte, err error)
+}
+```
+
+`kem.EncapsulationSeedSizer` is the one-method interface for the seed size, so
+a consumer can probe for it alone (as nyquist does, falling back to
+`SeedSize`), and `kem.EncapsulateDeterministically(scheme, pk, seed)` dispatches to it or
+returns `kem.ErrNoDeterministicEncapsulation` naming the scheme. The output is
+what `Encapsulate` would produce had its RNG returned the seed, so the
+randomized path is unchanged and a ciphertext from either decapsulates the
+same. The purpose is reproducible test vectors and protocol transcripts; a seed
+used for real traffic must be uniformly random and never reused.
+[docs/schemes.md](schemes.md) lists which schemes support it and what their
+seed is. `testvectors/kem/deterministic_encaps.json` has vectors.
 
 ## MKEM
 
