@@ -93,31 +93,31 @@ fn build() -> Vec<Arc<dyn Scheme>> {
         ));
     }
     #[cfg(feature = "ctidh")]
-    schemes.extend(ctidh(&x25519, &x448));
+    schemes.extend(ctidh());
     schemes
 }
 
-/// The CTIDH NIKEs as KEMs, and Go's KEM hybrids of them.
+/// The CTIDH NIKEs as KEMs, and Go's two-leg KEM hybrids of them.
 #[cfg(feature = "ctidh")]
-fn ctidh(x25519: &Arc<dyn Scheme>, x448: &Arc<dyn Scheme>) -> Vec<Arc<dyn Scheme>> {
+fn ctidh() -> Vec<Arc<dyn Scheme>> {
     use crate::nike::ctidh1024::Ctidh1024;
 
     let kem = |nike: Arc<dyn nike::Scheme>| -> Arc<dyn Scheme> { Arc::new(NikeKem::new(nike)) };
     let ctidh1024 = kem(Arc::new(Ctidh1024));
-    let mut schemes = Vec::new();
-    #[cfg(feature = "ctidh511")]
-    schemes.push(kem(Arc::new(crate::nike::ctidh511::Ctidh511)));
     #[cfg(feature = "ctidh512")]
     let ctidh512 = kem(Arc::new(crate::nike::ctidh512::Ctidh512));
-    #[cfg(feature = "ctidh512")]
-    schemes.push(ctidh512.clone());
-    schemes.push(ctidh1024.clone());
-    #[cfg(feature = "ctidh2048")]
-    schemes.push(kem(Arc::new(crate::nike::ctidh2048::Ctidh2048)));
-    #[cfg(feature = "ctidh512")]
-    schemes.push(combiner("CTIDH512-X25519", [ctidh512, x25519.clone()]));
-    schemes.push(combiner("CTIDH1024-X448", [ctidh1024, x448.clone()]));
-    schemes
+    vec![
+        #[cfg(feature = "ctidh511")]
+        kem(Arc::new(crate::nike::ctidh511::Ctidh511)),
+        #[cfg(feature = "ctidh512")]
+        ctidh512.clone(),
+        ctidh1024.clone(),
+        #[cfg(feature = "ctidh2048")]
+        kem(Arc::new(crate::nike::ctidh2048::Ctidh2048)),
+        #[cfg(feature = "ctidh512")]
+        combiner("CTIDH512-X25519", [ctidh512, kem(Arc::new(X25519))]),
+        combiner("CTIDH1024-X448", [ctidh1024, kem(Arc::new(X448))]),
+    ]
 }
 
 fn combiner<const N: usize>(name: &str, schemes: [Arc<dyn Scheme>; N]) -> Arc<dyn Scheme> {
