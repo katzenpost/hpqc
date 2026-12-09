@@ -34,7 +34,8 @@ RFC 3526) implements the NIKE interface but is not registered.
 | HQC, the three NIST parameter sets | `HQC-128`, `HQC-192`, `HQC-256` | post-quantum |
 | FrodoKEM-640-SHAKE | `FrodoKEM-640-SHAKE` | post-quantum |
 | Classic McEliece | `mceliece348864`, `mceliece348864f`, `mceliece460896`, `mceliece460896f`, `mceliece6688128`, `mceliece6688128f`, `mceliece6960119`, `mceliece6960119f`, `mceliece8192128`, `mceliece8192128f` | post-quantum |
-| Streamlined NTRU Prime 4591^761 | `sntrup4591761` | post-quantum |
+| Streamlined NTRU Prime sntrup761, with implicit rejection | `sntrup761` | post-quantum |
+| Streamlined NTRU Prime 4591^761, round 1, deprecated | `sntrup4591761` | post-quantum |
 | X-Wing, which pre-combines ML-KEM-768 and X25519 | `XWING` | hybrid |
 | ML-KEM with X25519 | `MLKEM512-X25519`, `MLKEM768-X25519`, `MLKEM1024-X25519` | hybrid |
 | ML-KEM-1024 with X448 | `MLKEM1024-X448` | hybrid |
@@ -42,9 +43,13 @@ RFC 3526) implements the NIKE interface but is not registered.
 | HQC with X25519, and HQC-256 with X448 | `HQC-128-X25519`, `HQC-192-X25519`, `HQC-256-X25519`, `HQC-256-X448` | hybrid |
 | ML-KEM-768, X25519 and HQC-128, three legs on three unrelated hardness assumptions. The HQC leg is spec v5.0 and its wire format will change when FIPS 207 (HQC v5.1) lands. | `MLKEM768-X25519-HQC` | hybrid |
 | FrodoKEM-640-SHAKE with X448 | `FrodoKEM-640-SHAKE-X448` | hybrid |
-| NTRU Prime with X448 | `sntrup4591761-X448` | hybrid |
+| sntrup761 with X25519 or X448. Not OpenSSH's `sntrup761x25519-sha512`, see below. | `sntrup761-X25519`, `sntrup761-X448` | hybrid |
+| Round-1 NTRU Prime with X448, deprecated | `sntrup4591761-X448` | hybrid |
 | Classic McEliece with X25519 | `mceliece348864-X25519`, `mceliece348864f-X25519`, `mceliece460896-X25519`, `mceliece460896f-X25519`, `mceliece6688128-X25519`, `mceliece6688128f-X25519`, `mceliece6960119-X25519`, `mceliece6960119f-X25519`, `mceliece8192128-X25519`, `mceliece8192128f-X25519` | hybrid |
 | ML-KEM-768 with Classic McEliece and X25519 | `MLKEM768-mceliece348864-X25519` | hybrid |
+| ML-KEM with X448 and HQC (HQC-192 with ML-KEM-768, HQC-256 with ML-KEM-1024) | `MLKEM768-X448-HQC`, `MLKEM1024-X448-HQC` | hybrid |
+| ML-KEM with X448 and Classic McEliece 348864 | `MLKEM768-X448-mceliece348864`, `MLKEM1024-X448-mceliece348864` | hybrid |
+| ML-KEM-1024, X448, CTIDH-1024 and Classic McEliece 348864, four legs on four unrelated hardness assumptions | `MLKEM1024-X448-CTIDH1024-mceliece348864` | hybrid |
 | NIKEs through the KEM adapter | `x25519`, `x448`, `ctidh511`, `ctidh512`, `ctidh1024`, `ctidh2048`, `CTIDH512-X25519`, `CTIDH1024-X448` | as the NIKE |
 
 Every hybrid except `XWING` is built with the KEM combiner. hpqc has its own
@@ -52,6 +57,21 @@ ML-KEM-768 and X25519 combination alongside X-Wing because of the combiner's
 security property; see [docs/constructions.md](constructions.md). The
 adapter and combiner also build schemes that are not registered, from any
 NIKE and any set of KEMs.
+
+#### Migrating from sntrup4591761
+
+`sntrup4591761` and `sntrup4591761-X448` are round-1 Streamlined NTRU Prime,
+without implicit rejection. Their replacements are `sntrup761` and
+`sntrup761-X448` (or `sntrup761-X25519`). Sizes differ (sntrup761: public
+key 1158, private key 1763, ciphertext 1039 bytes) and there is no wire
+compatibility, so keys must be regenerated and both peers switched
+together. The round-1 schemes stay registered for now and will be removed
+in a future release; see [PLANNED_CHANGES.md](../PLANNED_CHANGES.md).
+
+`sntrup761` is byte compatible with OpenSSH's and the NTRU Prime reference
+KEM. The hybrids are not compatible with OpenSSH's `sntrup761x25519-sha512`:
+they join the two shared secrets with hpqc's KEM combiner, where OpenSSH
+hashes them with SHA-512.
 
 ### Signatures
 

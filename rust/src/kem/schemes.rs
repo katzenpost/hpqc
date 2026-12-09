@@ -14,6 +14,8 @@ use super::kyber::Kyber768;
 #[cfg(feature = "mceliece")]
 use super::mceliece::{Algorithm, McEliece};
 use super::mlkem::{MlKem512, MlKem768, MlKem1024};
+#[cfg(feature = "sntrup761")]
+use super::sntrup761::Sntrup761;
 use super::xwing::XWing;
 #[cfg(feature = "ctidh")]
 use crate::nike;
@@ -25,18 +27,20 @@ static SCHEMES: OnceBox<Vec<Arc<dyn Scheme>>> = OnceBox::new();
 fn build() -> Vec<Arc<dyn Scheme>> {
     let x25519: Arc<dyn Scheme> = Arc::new(NikeKem::new(Arc::new(X25519)));
     let x448: Arc<dyn Scheme> = Arc::new(NikeKem::new(Arc::new(X448)));
-    let mlkem: [Arc<dyn Scheme>; 3] = [
+    let [mlkem512, mlkem768, mlkem1024]: [Arc<dyn Scheme>; 3] = [
         Arc::new(MlKem512::new()),
         Arc::new(MlKem768::new()),
         Arc::new(MlKem1024::new()),
     ];
-    let hqc: [Arc<dyn Scheme>; 3] = [
+    let [hqc128, hqc192, hqc256]: [Arc<dyn Scheme>; 3] = [
         Arc::new(Hqc128::new()),
         Arc::new(Hqc192::new()),
         Arc::new(Hqc256::new()),
     ];
     #[cfg(feature = "frodo")]
     let frodo: Arc<dyn Scheme> = Arc::new(Frodo640Shake);
+    #[cfg(feature = "sntrup761")]
+    let sntrup761: Arc<dyn Scheme> = Arc::new(Sntrup761);
     #[cfg(feature = "mceliece")]
     let mceliece = [
         Algorithm::McEliece348864,
@@ -52,35 +56,65 @@ fn build() -> Vec<Arc<dyn Scheme>> {
     ]
     .map(|a| -> Arc<dyn Scheme> { Arc::new(McEliece::new(a)) });
 
-    // As Go's registry: the single KEMs, then the hybrids, then CTIDH.
-    let mut schemes = vec![x25519.clone(), x448.clone()];
-    schemes.extend(mlkem.clone());
-    schemes.extend(hqc.clone());
+    // In the order of Go's registry.
+    let mut schemes = vec![
+        x25519.clone(),
+        x448.clone(),
+        mlkem512.clone(),
+        mlkem768.clone(),
+        mlkem1024.clone(),
+    ];
+    #[cfg(feature = "sntrup761")]
+    schemes.push(sntrup761.clone());
+    schemes.extend([hqc128.clone(), hqc192.clone(), hqc256.clone()]);
     #[cfg(feature = "frodo")]
     schemes.push(frodo.clone());
     #[cfg(feature = "mceliece")]
     schemes.extend(mceliece.clone());
-    schemes.push(Arc::new(XWing));
-    schemes.push(combiner(
-        "Kyber768-X25519",
-        [x25519.clone(), Arc::new(Kyber768)],
-    ));
-    for m in &mlkem {
-        let name = format!("{}-X25519", m.name());
-        schemes.push(combiner(&name, [x25519.clone(), m.clone()]));
-    }
-    schemes.push(combiner("MLKEM1024-X448", [x448.clone(), mlkem[2].clone()]));
-    for h in &hqc {
-        let name = format!("{}-X25519", h.name());
-        schemes.push(combiner(&name, [x25519.clone(), h.clone()]));
-    }
-    schemes.push(combiner("HQC-256-X448", [x448.clone(), hqc[2].clone()]));
-    schemes.push(combiner(
-        "MLKEM768-X25519-HQC",
-        [mlkem[1].clone(), x25519.clone(), hqc[0].clone()],
-    ));
+    schemes.extend([
+        Arc::new(XWing),
+        combiner("Kyber768-X25519", [x25519.clone(), Arc::new(Kyber768)]),
+        combiner("MLKEM512-X25519", [x25519.clone(), mlkem512]),
+        combiner("MLKEM768-X25519", [x25519.clone(), mlkem768.clone()]),
+        combiner("MLKEM1024-X25519", [x25519.clone(), mlkem1024.clone()]),
+        combiner("MLKEM1024-X448", [x448.clone(), mlkem1024.clone()]),
+        combiner("HQC-128-X25519", [x25519.clone(), hqc128.clone()]),
+        combiner(
+            "MLKEM768-X448-HQC",
+            [mlkem768.clone(), x448.clone(), hqc192.clone()],
+        ),
+        combiner(
+            "MLKEM1024-X448-HQC",
+            [mlkem1024.clone(), x448.clone(), hqc256.clone()],
+        ),
+    ]);
+    #[cfg(feature = "mceliece")]
+    schemes.extend([
+        combiner(
+            "MLKEM768-X448-mceliece348864",
+            [mlkem768.clone(), x448.clone(), mceliece[0].clone()],
+        ),
+        combiner(
+            "MLKEM1024-X448-mceliece348864",
+            [mlkem1024.clone(), x448.clone(), mceliece[0].clone()],
+        ),
+    ]);
+    schemes.extend([
+        combiner("HQC-192-X25519", [x25519.clone(), hqc192]),
+        combiner("HQC-256-X25519", [x25519.clone(), hqc256.clone()]),
+        combiner("HQC-256-X448", [x448.clone(), hqc256]),
+        combiner(
+            "MLKEM768-X25519-HQC",
+            [mlkem768.clone(), x25519.clone(), hqc128],
+        ),
+    ]);
     #[cfg(feature = "frodo")]
     schemes.push(combiner("FrodoKEM-640-SHAKE-X448", [x448.clone(), frodo]));
+    #[cfg(feature = "sntrup761")]
+    schemes.extend([
+        combiner("sntrup761-X25519", [x25519.clone(), sntrup761.clone()]),
+        combiner("sntrup761-X448", [x448.clone(), sntrup761]),
+    ]);
     #[cfg(feature = "mceliece")]
     {
         for m in &mceliece {
@@ -89,11 +123,21 @@ fn build() -> Vec<Arc<dyn Scheme>> {
         }
         schemes.push(combiner(
             "MLKEM768-mceliece348864-X25519",
-            [x25519.clone(), mlkem[1].clone(), mceliece[0].clone()],
+            [x25519.clone(), mlkem768, mceliece[0].clone()],
         ));
     }
     #[cfg(feature = "ctidh")]
     schemes.extend(ctidh());
+    #[cfg(all(feature = "ctidh", feature = "mceliece"))]
+    schemes.push(combiner(
+        "MLKEM1024-X448-CTIDH1024-mceliece348864",
+        [
+            mlkem1024,
+            x448,
+            Arc::new(NikeKem::new(Arc::new(crate::nike::ctidh1024::Ctidh1024))),
+            mceliece[0].clone(),
+        ],
+    ));
     schemes
 }
 
