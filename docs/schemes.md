@@ -67,8 +67,6 @@ NIKE and any set of KEMs.
 | SPHINCS+ with Ed25519 and Ed448 | `Ed25519-Sphincs+`, `Ed448-Sphincs+` (legacy alias `Ed25519 Sphincs+`) | hybrid |
 | Falcon, padded, with Ed25519 | `Falcon-padded-512-Ed25519`, `Falcon-padded-1024-Ed25519` | hybrid |
 
-SPHINCS+ is not built on Windows, where `sphincsplus.Scheme()` returns nil.
-
 ## Python
 
 The Python port covers a subset; anything missing here is Go only. Its

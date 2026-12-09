@@ -47,7 +47,9 @@ func mustCombine(name string, schemes []kem.Scheme) kem.Scheme {
 	return s
 }
 
-var potentialSchemes = [...]kem.Scheme{
+// cgoSchemes are the C-backed schemes. They are appended after the pure-Go
+// ones so that All keeps a stable order.
+var cgoSchemes = [...]kem.Scheme{
 
 	// PQ KEMs
 
@@ -292,11 +294,7 @@ var allSchemeNames map[string]kem.Scheme
 
 func init() {
 	allSchemeNames = make(map[string]kem.Scheme)
-	for _, scheme := range potentialSchemes {
-		if scheme != nil {
-			allSchemes = append(allSchemes, scheme)
-		}
-	}
+	allSchemes = append(allSchemes, cgoSchemes[:]...)
 	for _, scheme := range allSchemes {
 		allSchemeNames[strings.ToLower(scheme.Name())] = scheme
 	}
