@@ -17,6 +17,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"io"
+	"reflect"
 
 	"github.com/katzenpost/hpqc/nike"
 	"github.com/katzenpost/hpqc/util"
@@ -34,6 +35,9 @@ var (
 	// to New. A hybrid of one NIKE is just that NIKE with a different
 	// name; use it directly.
 	ErrTooFewSchemes = errors.New("hybrid: at least two NIKE sub-schemes are required")
+
+	// ErrEmptyName indicates an empty scheme name was supplied to New.
+	ErrEmptyName = errors.New("hybrid: scheme name cannot be empty")
 )
 
 var _ nike.PrivateKey = (*privateKey)(nil)
@@ -54,11 +58,27 @@ type privateKey struct {
 type Scheme struct {
 	name    string
 	schemes []nike.Scheme
+
+	// pubTypes and privTypes are the concrete key types of each leg, taken
+	// from the leg's NewEmptyPublicKey and NewEmptyPrivateKey. A component
+	// key is accepted for leg i only if it has exactly that type, as the
+	// component NIKEs themselves require of the keys they are given.
+	pubTypes  []reflect.Type
+	privTypes []reflect.Type
 }
 
 // New returns a hybrid NIKE named name over the given component schemes,
-// in order. It requires at least two non-nil schemes.
+// in order. It requires a non-empty name and at least two non-nil
+// schemes.
+//
+// The same component scheme may appear more than once. A repeated leg
+// adds cost but no weakness, since every leg must be broken to recover
+// the hybrid secret, and NIKE scheme values carry no identity beyond their
+// name, so rejecting repeats would mean guessing from names.
 func New(name string, schemes ...nike.Scheme) (*Scheme, error) {
+	if name == "" {
+		return nil, ErrEmptyName
+	}
 	if len(schemes) < 2 {
 		return nil, ErrTooFewSchemes
 	}
@@ -67,10 +87,64 @@ func New(name string, schemes ...nike.Scheme) (*Scheme, error) {
 			return nil, ErrNilScheme
 		}
 	}
-	return &Scheme{
-		name:    name,
-		schemes: append([]nike.Scheme(nil), schemes...),
-	}, nil
+	s := &Scheme{
+		name:      name,
+		schemes:   append([]nike.Scheme(nil), schemes...),
+		pubTypes:  make([]reflect.Type, len(schemes)),
+		privTypes: make([]reflect.Type, len(schemes)),
+	}
+	for i, sub := range s.schemes {
+		s.pubTypes[i] = reflect.TypeOf(sub.NewEmptyPublicKey())
+		s.privTypes[i] = reflect.TypeOf(sub.NewEmptyPrivateKey())
+	}
+	return s, nil
+}
+
+// validPublicKeys reports whether keys holds exactly one key per leg, each
+// of that leg's concrete public key type.
+func (s *Scheme) validPublicKeys(keys []nike.PublicKey) bool {
+	if len(keys) != len(s.schemes) {
+		return false
+	}
+	for i, k := range keys {
+		if k == nil || reflect.TypeOf(k) != s.pubTypes[i] {
+			return false
+		}
+	}
+	return true
+}
+
+// validPrivateKeys is validPublicKeys for private keys.
+func (s *Scheme) validPrivateKeys(keys []nike.PrivateKey) bool {
+	if len(keys) != len(s.schemes) {
+		return false
+	}
+	for i, k := range keys {
+		if k == nil || reflect.TypeOf(k) != s.privTypes[i] {
+			return false
+		}
+	}
+	return true
+}
+
+// publicKeyOf returns k as a hybrid public key whose components match this
+// scheme's legs, or nil if it is anything else: another NIKE's key, or a
+// hybrid key of another scheme.
+func (s *Scheme) publicKeyOf(k nike.PublicKey) *publicKey {
+	pub, ok := k.(*publicKey)
+	if !ok || pub == nil || !s.validPublicKeys(pub.keys) {
+		return nil
+	}
+	return pub
+}
+
+// privateKeyOf is publicKeyOf for private keys.
+func (s *Scheme) privateKeyOf(k nike.PrivateKey) *privateKey {
+	priv, ok := k.(*privateKey)
+	if !ok || priv == nil || !s.validPrivateKeys(priv.keys) {
+		return nil
+	}
+	return priv
 }
 
 // mustNew is New for the package-level instances, whose arguments are
@@ -120,9 +194,10 @@ func (s *Scheme) PrivateKeySize() int {
 
 // PrivateKeyFromKeys assembles a hybrid private key from one component
 // private key per scheme, in order. It returns nil if the count does not
-// match the number of component schemes.
+// match the number of component schemes or any key is not of its
+// scheme's concrete private key type.
 func (s *Scheme) PrivateKeyFromKeys(keys ...nike.PrivateKey) nike.PrivateKey {
-	if len(keys) != len(s.schemes) {
+	if !s.validPrivateKeys(keys) {
 		return nil
 	}
 	return &privateKey{
@@ -133,9 +208,10 @@ func (s *Scheme) PrivateKeyFromKeys(keys ...nike.PrivateKey) nike.PrivateKey {
 
 // PublicKeyFromKeys assembles a hybrid public key from one component
 // public key per scheme, in order. It returns nil if the count does not
-// match the number of component schemes.
+// match the number of component schemes or any key is not of its
+// scheme's concrete public key type.
 func (s *Scheme) PublicKeyFromKeys(keys ...nike.PublicKey) nike.PublicKey {
-	if len(keys) != len(s.schemes) {
+	if !s.validPublicKeys(keys) {
 		return nil
 	}
 	return &publicKey{
@@ -180,24 +256,36 @@ func (s *Scheme) GenerateKeyPair() (nike.PublicKey, nike.PrivateKey, error) {
 
 // DeriveSecret returns the concatenation of the component shared secrets
 // in scheme order. If any component secret is degenerate (all zero) the
-// whole result is zeroed.
+// whole result is zeroed. It returns nil if either key is not a key of
+// this scheme.
+//
+// A NIKE's shared secret is as long as its public key: that holds for
+// every hpqc NIKE, and nike.Scheme exposes no other size. DeriveSecret
+// therefore also returns nil, after wiping the component secrets, if any
+// component returns a secret whose length is not its PublicKeySize, so a
+// non-nil result is always exactly s.PublicKeySize() bytes. A nil result
+// is all zero to util.CtIsZero, so callers that reject degenerate secrets
+// with CtIsZero reject it as well.
 func (s *Scheme) DeriveSecret(privKey nike.PrivateKey, pubKey nike.PublicKey) []byte {
-	priv, ok1 := privKey.(*privateKey)
-	pub, ok2 := pubKey.(*publicKey)
-	if !ok1 || !ok2 || len(priv.keys) != len(s.schemes) || len(pub.keys) != len(s.schemes) {
+	priv, pub := s.privateKeyOf(privKey), s.publicKeyOf(pubKey)
+	if priv == nil || pub == nil {
 		return nil
 	}
 	parts := make([][]byte, len(s.schemes))
-	total := 0
 	degenerate := false
 	for i, sub := range s.schemes {
 		parts[i] = sub.DeriveSecret(priv.keys[i], pub.keys[i])
+		if len(parts[i]) != sub.PublicKeySize() {
+			for _, part := range parts[:i+1] {
+				util.ExplicitBzero(part)
+			}
+			return nil
+		}
 		if util.CtIsZero(parts[i]) {
 			degenerate = true
 		}
-		total += len(parts[i])
 	}
-	secret := make([]byte, total)
+	secret := make([]byte, s.PublicKeySize())
 	off := 0
 	for _, part := range parts {
 		off += copy(secret[off:], part)
@@ -210,29 +298,36 @@ func (s *Scheme) DeriveSecret(privKey nike.PrivateKey, pubKey nike.PublicKey) []
 }
 
 func (s *Scheme) DerivePublicKey(privKey nike.PrivateKey) nike.PublicKey {
-	priv, ok := privKey.(*privateKey)
-	if !ok || len(priv.keys) != len(s.schemes) {
+	priv := s.privateKeyOf(privKey)
+	if priv == nil {
 		return nil
 	}
 	pubs := make([]nike.PublicKey, len(s.schemes))
 	for i, sub := range s.schemes {
 		pubs[i] = sub.DerivePublicKey(priv.keys[i])
+		if pubs[i] == nil {
+			return nil
+		}
 	}
 	return &publicKey{scheme: s, keys: pubs}
 }
 
 // Blind blinds every component of groupMember with the matching component
-// of blindingFactor. It returns nil if any component scheme refuses.
+// of blindingFactor. It returns nil if either key is not a key of this
+// scheme or any component scheme refuses; the components already blinded
+// are then reset, so no partially blinded key is left behind.
 func (s *Scheme) Blind(groupMember nike.PublicKey, blindingFactor nike.PrivateKey) nike.PublicKey {
-	pub, ok1 := groupMember.(*publicKey)
-	bf, ok2 := blindingFactor.(*privateKey)
-	if !ok1 || !ok2 || len(pub.keys) != len(s.schemes) || len(bf.keys) != len(s.schemes) {
+	pub, bf := s.publicKeyOf(groupMember), s.privateKeyOf(blindingFactor)
+	if pub == nil || bf == nil {
 		return nil
 	}
 	pubs := make([]nike.PublicKey, len(s.schemes))
 	for i, sub := range s.schemes {
 		pubs[i] = sub.Blind(pub.keys[i], bf.keys[i])
 		if pubs[i] == nil {
+			for _, done := range pubs[:i] {
+				done.Reset()
+			}
 			return nil
 		}
 	}
@@ -339,10 +434,12 @@ func (p *privateKey) UnmarshalText(data []byte) error {
 }
 
 // Blind blinds every component in place. On any component error the whole
-// key is reset so no half-blinded key survives.
+// key is reset so no half-blinded key survives. A blinding factor that is
+// not a private key of this key's scheme is refused before any component
+// is touched.
 func (p *publicKey) Blind(blindingFactor nike.PrivateKey) error {
-	bf, ok := blindingFactor.(*privateKey)
-	if !ok || len(bf.keys) != len(p.keys) {
+	bf := p.scheme.privateKeyOf(blindingFactor)
+	if bf == nil {
 		return errBlindingFactor
 	}
 	for i, k := range p.keys {

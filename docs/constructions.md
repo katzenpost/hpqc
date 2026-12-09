@@ -62,8 +62,11 @@ component cannot hide behind the others. The registered CTIDH/X25519 and
 CTIDH/X448 hybrids are two-component instances of this construction, and
 their wire layout is fixed; `hybrid.New` builds unregistered instances with
 any number of components, such as a hybrid of several classical curves or
-one whose legs live on different hardware. A variant that hashes the
-concatenated secret would be a different scheme with different outputs.
+one whose legs live on different hardware. Each component key must have
+its leg's concrete key type and each component secret its leg's public key
+size; otherwise `DeriveSecret` returns nil rather than a mis-sized secret.
+A variant that hashes the concatenated secret would be a different scheme
+with different outputs.
 
 ## KEM combiner
 
