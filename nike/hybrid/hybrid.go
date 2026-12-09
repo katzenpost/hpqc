@@ -34,6 +34,9 @@ var (
 	// to New. A hybrid of one NIKE is just that NIKE with a different
 	// name; use it directly.
 	ErrTooFewSchemes = errors.New("hybrid: at least two NIKE sub-schemes are required")
+
+	// ErrEmptyName indicates an empty scheme name was supplied to New.
+	ErrEmptyName = errors.New("hybrid: scheme name cannot be empty")
 )
 
 var _ nike.PrivateKey = (*privateKey)(nil)
@@ -57,8 +60,17 @@ type Scheme struct {
 }
 
 // New returns a hybrid NIKE named name over the given component schemes,
-// in order. It requires at least two non-nil schemes.
+// in order. It requires a non-empty name and at least two non-nil
+// schemes.
+//
+// The same component scheme may appear more than once. A repeated leg
+// adds cost but no weakness, since every leg must be broken to recover
+// the hybrid secret, and NIKE scheme values carry no identity beyond their
+// name, so rejecting repeats would mean guessing from names.
 func New(name string, schemes ...nike.Scheme) (*Scheme, error) {
+	if name == "" {
+		return nil, ErrEmptyName
+	}
 	if len(schemes) < 2 {
 		return nil, ErrTooFewSchemes
 	}

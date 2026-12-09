@@ -49,7 +49,10 @@ func xof(label string) blake2b.XOF {
 func TestNewRejectsBadArguments(t *testing.T) {
 	x := x25519.Scheme(rand.Reader)
 
-	_, err := New("none")
+	_, err := New("", x, x448.Scheme(rand.Reader))
+	require.ErrorIs(t, err, ErrEmptyName)
+
+	_, err = New("none")
 	require.ErrorIs(t, err, ErrTooFewSchemes)
 
 	_, err = New("one", x)
