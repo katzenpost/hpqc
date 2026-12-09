@@ -116,8 +116,8 @@ func nikeKeyPair(s nike.Scheme, label, vname string) (nike.PublicKey, nike.Priva
 
 func genNIKESchemes() vectorFile {
 	var vs []nikeSchemeVector
-	for _, name := range []string{"x25519", "x448", "ctidh1024", "CTIDH1024-X25519"} {
-		scheme := nikeschemes.ByName(name)
+	for _, scheme := range nikeschemes.All() {
+		name := scheme.Name()
 		for i := 1; i <= 3; i++ {
 			vname := name + "/case_" + string(rune('0'+i))
 			alicePub, alice := nikeKeyPair(scheme, "nike_alice", vname)

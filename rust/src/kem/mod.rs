@@ -2,10 +2,14 @@
 
 pub mod adapter;
 pub mod combiner;
+pub mod frodo;
+pub mod hqc;
+pub mod kyber;
 #[cfg(feature = "mceliece")]
 pub mod mceliece;
 pub mod mlkem;
 pub mod schemes;
+pub mod xwing;
 
 use core::any::Any;
 use core::fmt::Debug;

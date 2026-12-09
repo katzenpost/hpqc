@@ -42,3 +42,8 @@ pub fn str<'a>(v: &'a Value, field: &str) -> &'a str {
 pub fn rng() -> impl hpqc::rand_core::CryptoRng {
     hpqc::rand_core::UnwrapErr(getrandom::SysRng)
 }
+
+/// Go KEMs this port lacks. Streamlined NTRU Prime 4591^761 has no
+/// acceptable Rust crate, and hpqc wraps implementations rather than
+/// carrying them.
+pub const MISSING_KEMS: &[&str] = &["sntrup4591761", "sntrup4591761-X448"];
