@@ -4,9 +4,11 @@
 package adapter
 
 import (
+	"io"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"golang.org/x/crypto/blake2b"
 
 	"github.com/katzenpost/hpqc/kem"
 	"github.com/katzenpost/hpqc/nike"
@@ -98,4 +100,49 @@ func TestDeterministicMatchesDerivedEphemeral(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, ct, ct2)
 	require.Equal(t, ss, ss2)
+}
+
+// swapReader lets a test replace a NIKE's RNG after the scheme is built.
+type swapReader struct{ r io.Reader }
+
+func (s *swapReader) Read(p []byte) (int, error) { return s.r.Read(p) }
+
+// The randomized path, fed through the NIKE's RNG the same stream the
+// deterministic path derives from its seed (a BLAKE2b XOF keyed by
+// BLAKE2b-256(seed)), produces byte-identical output.
+func TestEncapsulateRandomizedMatchesDeterministic(t *testing.T) {
+	for _, mk := range []func(io.Reader) nike.Scheme{
+		func(r io.Reader) nike.Scheme { return x25519.Scheme(r) },
+		func(r io.Reader) nike.Scheme { return x448.Scheme(r) },
+	} {
+		rng := &swapReader{r: rand.Reader}
+		s := FromNIKE(mk(rng)).(*Scheme)
+		t.Run(s.Name(), func(t *testing.T) {
+			pk, sk, err := s.GenerateKeyPair()
+			require.NoError(t, err)
+
+			seed := make([]byte, s.EncapsulationSeedSize())
+			_, err = rand.Reader.Read(seed)
+			require.NoError(t, err)
+
+			xof, err := blake2b.NewXOF(0, nil)
+			require.NoError(t, err)
+			h := blake2b.Sum256(seed)
+			_, err = xof.Write(h[:])
+			require.NoError(t, err)
+			rng.r = xof
+			ct, ss, err := s.Encapsulate(pk)
+			require.NoError(t, err)
+			rng.r = rand.Reader
+
+			ctD, ssD, err := s.EncapsulateDeterministically(pk, seed)
+			require.NoError(t, err)
+			require.Equal(t, ct, ctD)
+			require.Equal(t, ss, ssD)
+
+			ssDec, err := s.Decapsulate(sk, ct)
+			require.NoError(t, err)
+			require.Equal(t, ss, ssDec)
+		})
+	}
 }
