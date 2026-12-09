@@ -122,7 +122,7 @@ func TestMLKEM768X25519HQCSizes(t *testing.T) {
 }
 
 // The X448 multi-leg hybrids: sizes are the sum of the legs, in name order.
-func TestX448ThreeLegSizes(t *testing.T) {
+func TestX448MultiLegSizes(t *testing.T) {
 	for _, c := range []struct {
 		name   string
 		legs   []string
