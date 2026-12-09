@@ -115,7 +115,7 @@ func (s *scheme) GenerateKeyPair() (kem.PublicKey, kem.PrivateKey, error) {
 
 func (s *scheme) Encapsulate(pk kem.PublicKey) (ct, ss []byte, err error) {
 	pub, ok := pk.(*PublicKey)
-	if !ok || pub.scheme != s {
+	if !ok || pub == nil || pub.scheme != s {
 		return nil, nil, kem.ErrTypeMismatch
 	}
 	return s.encapsulate(pub.bytes)
@@ -363,7 +363,7 @@ func (s *scheme) EncapsulationSeedSize() int { return s.encapsSeedSize }
 // seed instead of the system RNG; otherwise it is Encapsulate.
 func (s *scheme) EncapsulateDeterministically(pk kem.PublicKey, seed []byte) (ct, ss []byte, err error) {
 	pub, ok := pk.(*PublicKey)
-	if !ok || pub.scheme != s {
+	if !ok || pub == nil || pub.scheme != s {
 		return nil, nil, kem.ErrTypeMismatch
 	}
 	if len(seed) != s.encapsSeedSize {
