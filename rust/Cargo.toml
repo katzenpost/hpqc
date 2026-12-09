@@ -10,7 +10,7 @@ keywords = ["cryptography", "post-quantum", "kem", "hybrid", "signature"]
 categories = ["cryptography"]
 
 [features]
-default = ["std", "bacap", "voucher", "kem", "ctidh", "ctidh511", "ctidh512", "ctidh2048", "mceliece"]
+default = ["std", "bacap", "voucher", "kem", "ctidh", "ctidh511", "ctidh512", "ctidh2048", "frodo", "mceliece"]
 # The dependencies' std and default features, as before the crate was no_std.
 std = [
     "aes-gcm-siv/default",
@@ -24,7 +24,6 @@ std = [
 bacap = []
 voucher = ["bacap", "ctidh"]
 kem = [
-    "dep:frodo-kem",
     "dep:hqc-kem",
     "dep:libcrux-ml-kem",
     "dep:ml-kem",
@@ -36,6 +35,8 @@ ctidh = ["dep:highctidh"]
 ctidh511 = ["ctidh", "highctidh/ctidh511"]
 ctidh512 = ["ctidh", "highctidh/ctidh512"]
 ctidh2048 = ["ctidh", "highctidh/ctidh2048"]
+# FrodoKEM, whose subtle dependency needs std.
+frodo = ["std", "kem", "dep:frodo-kem"]
 # Classic McEliece, which needs std.
 mceliece = ["std", "kem", "dep:pq-mceliece"]
 
@@ -99,8 +100,8 @@ required-features = ["ctidh511", "ctidh512", "ctidh2048"]
 
 [[test]]
 name = "kem_scheme_vectors"
-required-features = ["kem", "ctidh511", "ctidh512", "ctidh2048", "mceliece"]
+required-features = ["kem", "ctidh511", "ctidh512", "ctidh2048", "frodo", "mceliece"]
 
 [[test]]
 name = "registry"
-required-features = ["kem", "ctidh511", "ctidh512", "ctidh2048", "mceliece"]
+required-features = ["kem", "ctidh511", "ctidh512", "ctidh2048", "frodo", "mceliece"]

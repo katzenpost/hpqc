@@ -31,6 +31,7 @@ picks what it needs, e.g. `default-features = false, features = ["bacap",
   `highctidh_1024_randombytes`.
 - `ctidh511`, `ctidh512`, `ctidh2048`: the other CTIDH sizes and their
   hybrids.
+- `frodo`: FrodoKEM-640-SHAKE, which needs `std`.
 - `mceliece`: Classic McEliece, which needs `std`.
 
 Each module has a registry that looks schemes up by name:

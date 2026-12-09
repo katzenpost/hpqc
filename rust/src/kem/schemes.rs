@@ -7,6 +7,7 @@ use once_cell::race::OnceBox;
 use super::Scheme;
 use super::adapter::NikeKem;
 use super::combiner::Combiner;
+#[cfg(feature = "frodo")]
 use super::frodo::Frodo640Shake;
 use super::hqc::{Hqc128, Hqc192, Hqc256};
 use super::kyber::Kyber768;
@@ -34,6 +35,7 @@ fn build() -> Vec<Arc<dyn Scheme>> {
         Arc::new(Hqc192::new()),
         Arc::new(Hqc256::new()),
     ];
+    #[cfg(feature = "frodo")]
     let frodo: Arc<dyn Scheme> = Arc::new(Frodo640Shake);
     #[cfg(feature = "mceliece")]
     let mceliece = [
@@ -54,6 +56,7 @@ fn build() -> Vec<Arc<dyn Scheme>> {
     let mut schemes = vec![x25519.clone(), x448.clone()];
     schemes.extend(mlkem.clone());
     schemes.extend(hqc.clone());
+    #[cfg(feature = "frodo")]
     schemes.push(frodo.clone());
     #[cfg(feature = "mceliece")]
     schemes.extend(mceliece.clone());
@@ -76,6 +79,7 @@ fn build() -> Vec<Arc<dyn Scheme>> {
         "MLKEM768-X25519-HQC",
         [mlkem[1].clone(), x25519.clone(), hqc[0].clone()],
     ));
+    #[cfg(feature = "frodo")]
     schemes.push(combiner("FrodoKEM-640-SHAKE-X448", [x448.clone(), frodo]));
     #[cfg(feature = "mceliece")]
     {
