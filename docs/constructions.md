@@ -67,6 +67,16 @@ encrypts one message to many recipients over any NIKE. Each recipient gets
 its own wrapping of the message key, so the ciphertext grows by one wrapping
 per recipient.
 
+## Multi-recipient hybrid
+
+[`kem/mrhybrid`](https://pkg.go.dev/github.com/katzenpost/hpqc/kem/mrhybrid)
+is the same idea over any KEM (ML-KEM-768, MLKEM768-X25519 and the other
+post-quantum KEMs), since MKEM needs a NIKE. Each recipient gets its own KEM
+ciphertext and DEK, the payload is sealed once, and the derived key each side
+ends up with seals replies. It uses AES-256-GCM-SIV and BLAKE2b-256 and is
+byte-compatible with CryptWalker's `MultiRecipientHybrid`. Read its threat
+model in [kem/mrhybrid/README.md](../kem/mrhybrid/README.md) before using it.
+
 ## Sealed box
 
 [`protocols/sealedbox`](https://pkg.go.dev/github.com/katzenpost/hpqc/protocols/sealedbox)
