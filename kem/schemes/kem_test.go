@@ -120,3 +120,30 @@ func TestMLKEM768X25519HQCSizes(t *testing.T) {
 	require.Equal(t, 1088+32+4433, s.CiphertextSize())
 	require.Equal(t, 32, s.SharedKeySize())
 }
+
+// The X448 three-leg hybrids: sizes are the sum of the legs, in name order.
+func TestX448ThreeLegSizes(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		legs   []string
+		shared int
+	}{
+		{"MLKEM768-X448-HQC", []string{"MLKEM768", "x448", "HQC-192"}, 32},
+		{"MLKEM1024-X448-HQC", []string{"MLKEM1024", "x448", "HQC-256"}, 32},
+		{"MLKEM768-X448-mceliece348864", []string{"MLKEM768", "x448", "mceliece348864"}, 32},
+		{"MLKEM1024-X448-mceliece348864", []string{"MLKEM1024", "x448", "mceliece348864"}, 32},
+	} {
+		s := ByName(c.name)
+		require.NotNil(t, s, c.name)
+		pk, ct := 0, 0
+		for _, l := range c.legs {
+			leg := ByName(l)
+			require.NotNil(t, leg, l)
+			pk += leg.PublicKeySize()
+			ct += leg.CiphertextSize()
+		}
+		require.Equal(t, pk, s.PublicKeySize(), c.name)
+		require.Equal(t, ct, s.CiphertextSize(), c.name)
+		require.Equal(t, c.shared, s.SharedKeySize(), c.name)
+	}
+}

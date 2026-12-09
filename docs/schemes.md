@@ -45,6 +45,8 @@ RFC 3526) implements the NIKE interface but is not registered.
 | NTRU Prime with X448 | `sntrup4591761-X448` | hybrid |
 | Classic McEliece with X25519 | `mceliece348864-X25519`, `mceliece348864f-X25519`, `mceliece460896-X25519`, `mceliece460896f-X25519`, `mceliece6688128-X25519`, `mceliece6688128f-X25519`, `mceliece6960119-X25519`, `mceliece6960119f-X25519`, `mceliece8192128-X25519`, `mceliece8192128f-X25519` | hybrid |
 | ML-KEM-768 with Classic McEliece and X25519 | `MLKEM768-mceliece348864-X25519` | hybrid |
+| ML-KEM with X448 and HQC (HQC-192 with ML-KEM-768, HQC-256 with ML-KEM-1024) | `MLKEM768-X448-HQC`, `MLKEM1024-X448-HQC` | hybrid |
+| ML-KEM with X448 and Classic McEliece 348864 | `MLKEM768-X448-mceliece348864`, `MLKEM1024-X448-mceliece348864` | hybrid |
 | NIKEs through the KEM adapter | `x25519`, `x448`, `ctidh511`, `ctidh512`, `ctidh1024`, `ctidh2048`, `CTIDH512-X25519`, `CTIDH1024-X448` | as the NIKE |
 
 Every hybrid except `XWING` is built with the KEM combiner. hpqc has its own
