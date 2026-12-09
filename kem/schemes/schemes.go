@@ -26,6 +26,7 @@ import (
 	"github.com/katzenpost/hpqc/kem/mlkem"
 	"github.com/katzenpost/hpqc/kem/mlkem768"
 	"github.com/katzenpost/hpqc/kem/sntrup"
+	"github.com/katzenpost/hpqc/kem/sntrup761"
 	"github.com/katzenpost/hpqc/kem/xwing"
 	"github.com/katzenpost/hpqc/nike/ctidh/ctidh1024"
 	"github.com/katzenpost/hpqc/nike/ctidh/ctidh2048"
@@ -90,6 +91,9 @@ var allSchemes = []kem.Scheme{
 	mlkem.Scheme512(),
 	mlkem768.Scheme(),
 	mlkem.Scheme1024(),
+	sntrup761.Scheme(),
+	// Deprecated: round-1 sntrup4591761, kept for existing deployments;
+	// use sntrup761.
 	sntrup.Scheme(),
 	hqc.Scheme128(),
 	hqc.Scheme192(),
@@ -199,6 +203,24 @@ var allSchemes = []kem.Scheme{
 			circlkem.FromCircl(frodo640shake.Scheme()),
 		},
 	),
+	// sntrup761 hybrids. These go through kem/combiner and are not
+	// OpenSSH's sntrup761x25519-sha512, which hashes the two secrets
+	// with SHA-512; they are not wire compatible with it.
+	mustCombine(
+		"sntrup761-X25519",
+		[]kem.Scheme{
+			adapter.FromNIKE(x25519.Scheme(rand.Reader)),
+			sntrup761.Scheme(),
+		},
+	),
+	mustCombine(
+		"sntrup761-X448",
+		[]kem.Scheme{
+			adapter.FromNIKE(x448.Scheme(rand.Reader)),
+			sntrup761.Scheme(),
+		},
+	),
+	// Deprecated: round-1 sntrup4591761; use sntrup761-X448.
 	mustCombine(
 		"sntrup4591761-X448",
 		[]kem.Scheme{
