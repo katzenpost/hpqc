@@ -86,11 +86,19 @@ type DeterministicEncapsulator interface {
 `kem.EncapsulationSeedSizer` is the one-method interface for the seed size, so
 a consumer can probe for it alone (as nyquist does, falling back to
 `SeedSize`), and `kem.EncapsulateDeterministically(scheme, pk, seed)` dispatches to it or
-returns `kem.ErrNoDeterministicEncapsulation` naming the scheme. The output is
-what `Encapsulate` would produce had its RNG returned the seed, so the
+returns `kem.ErrNoDeterministicEncapsulation` naming the scheme. A seed size
+of 0 is the unsupported sentinel: a KEM combiner implements the interface for
+every combination but reports 0 when any leg lacks deterministic
+encapsulation, and `kem.EncapsulationSeedSize(scheme)` turns that 0 into
+`kem.ErrNoDeterministicEncapsulation` rather than returning it as a size. The
+output is what `Encapsulate` would produce had its RNG returned the seed
+(for the NIKE adapter, the stream it derives from the seed; Classic McEliece
+is the exception, as circl expands its seed through the NIST DRBG), so the
 randomized path is unchanged and a ciphertext from either decapsulates the
-same. The purpose is reproducible test vectors and protocol transcripts; a seed
-used for real traffic must be uniformly random and never reused.
+same; tests check the two paths byte for byte. The purpose is reproducible
+test vectors and protocol transcripts. A seed replaces the encapsulation's
+randomness, so one used for real traffic must be uniformly random, secret
+and never reused: a reused or predictable seed breaks IND-CCA security.
 [docs/schemes.md](schemes.md) lists which schemes support it and what their
 seed is. `testvectors/kem/deterministic_encaps.json` has vectors.
 
