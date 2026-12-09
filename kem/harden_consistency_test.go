@@ -9,6 +9,7 @@ import (
 	"github.com/katzenpost/hpqc/kem"
 	"github.com/katzenpost/hpqc/kem/adapter"
 	"github.com/katzenpost/hpqc/kem/mlkem768"
+	"github.com/katzenpost/hpqc/kem/sntrup761"
 	"github.com/katzenpost/hpqc/kem/xwing"
 	"github.com/katzenpost/hpqc/nike/x25519"
 )
@@ -31,6 +32,12 @@ func TestEncapsulateWrongTypeReturnsError(t *testing.T) {
 	}
 	if _, _, err := mlkem768.Scheme().Encapsulate(xwingPub); err == nil {
 		t.Fatal("mlkem768 Encapsulate: expected error on wrong-type key")
+	}
+	if _, _, err := sntrup761.Scheme().Encapsulate(mlkemPub); err == nil {
+		t.Fatal("sntrup761 Encapsulate: expected error on wrong-type key")
+	}
+	if mustPub(t, sntrup761.Scheme()).Equal(mlkemPub) {
+		t.Fatal("sntrup761 Equal: expected false on wrong-type key")
 	}
 }
 
