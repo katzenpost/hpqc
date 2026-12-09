@@ -258,22 +258,34 @@ func (s *Scheme) GenerateKeyPair() (nike.PublicKey, nike.PrivateKey, error) {
 // in scheme order. If any component secret is degenerate (all zero) the
 // whole result is zeroed. It returns nil if either key is not a key of
 // this scheme.
+//
+// A NIKE's shared secret is as long as its public key: that holds for
+// every hpqc NIKE, and nike.Scheme exposes no other size. DeriveSecret
+// therefore also returns nil, after wiping the component secrets, if any
+// component returns a secret whose length is not its PublicKeySize, so a
+// non-nil result is always exactly s.PublicKeySize() bytes. A nil result
+// is all zero to util.CtIsZero, so callers that reject degenerate secrets
+// with CtIsZero reject it as well.
 func (s *Scheme) DeriveSecret(privKey nike.PrivateKey, pubKey nike.PublicKey) []byte {
 	priv, pub := s.privateKeyOf(privKey), s.publicKeyOf(pubKey)
 	if priv == nil || pub == nil {
 		return nil
 	}
 	parts := make([][]byte, len(s.schemes))
-	total := 0
 	degenerate := false
 	for i, sub := range s.schemes {
 		parts[i] = sub.DeriveSecret(priv.keys[i], pub.keys[i])
+		if len(parts[i]) != sub.PublicKeySize() {
+			for _, part := range parts[:i+1] {
+				util.ExplicitBzero(part)
+			}
+			return nil
+		}
 		if util.CtIsZero(parts[i]) {
 			degenerate = true
 		}
-		total += len(parts[i])
 	}
-	secret := make([]byte, total)
+	secret := make([]byte, s.PublicKeySize())
 	off := 0
 	for _, part := range parts {
 		off += copy(secret[off:], part)
