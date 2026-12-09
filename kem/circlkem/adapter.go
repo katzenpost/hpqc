@@ -140,7 +140,7 @@ func (s *Scheme) EncapsulationSeedSize() int { return s.inner.EncapsulationSeedS
 // encapsulation.
 func (s *Scheme) EncapsulateDeterministically(pk kem.PublicKey, seed []byte) (ct, ss []byte, err error) {
 	wrapper, ok := pk.(*PublicKey)
-	if !ok || wrapper.scheme != s {
+	if !ok || wrapper == nil || wrapper.scheme != s {
 		return nil, nil, kem.ErrTypeMismatch
 	}
 	if len(seed) != s.inner.EncapsulationSeedSize() {
