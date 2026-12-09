@@ -314,7 +314,8 @@ func (s *Scheme) DerivePublicKey(privKey nike.PrivateKey) nike.PublicKey {
 
 // Blind blinds every component of groupMember with the matching component
 // of blindingFactor. It returns nil if either key is not a key of this
-// scheme or any component scheme refuses.
+// scheme or any component scheme refuses; the components already blinded
+// are then reset, so no partially blinded key is left behind.
 func (s *Scheme) Blind(groupMember nike.PublicKey, blindingFactor nike.PrivateKey) nike.PublicKey {
 	pub, bf := s.publicKeyOf(groupMember), s.privateKeyOf(blindingFactor)
 	if pub == nil || bf == nil {
@@ -324,6 +325,9 @@ func (s *Scheme) Blind(groupMember nike.PublicKey, blindingFactor nike.PrivateKe
 	for i, sub := range s.schemes {
 		pubs[i] = sub.Blind(pub.keys[i], bf.keys[i])
 		if pubs[i] == nil {
+			for _, done := range pubs[:i] {
+				done.Reset()
+			}
 			return nil
 		}
 	}
