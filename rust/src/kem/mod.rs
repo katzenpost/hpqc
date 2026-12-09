@@ -2,6 +2,7 @@
 
 pub mod adapter;
 pub mod combiner;
+#[cfg(feature = "frodo")]
 pub mod frodo;
 pub mod hqc;
 pub mod kyber;
