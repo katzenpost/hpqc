@@ -72,6 +72,17 @@ var potentialSchemes = [...]kem.Scheme{
 			adapter.FromNIKE(x448.Scheme(rand.Reader)),
 		},
 	),
+	// Four legs on four unrelated assumptions: module-LWE, curve discrete
+	// log, CSIDH isogenies and binary Goppa code decoding.
+	mustCombine(
+		"MLKEM1024-X448-CTIDH1024-mceliece348864",
+		[]kem.Scheme{
+			mlkem.Scheme1024(),
+			adapter.FromNIKE(x448.Scheme(rand.Reader)),
+			adapter.FromNIKE(ctidh1024.Scheme()),
+			circlkem.FromCircl(mceliece348864.Scheme()),
+		},
+	),
 }
 
 var allSchemes = []kem.Scheme{
