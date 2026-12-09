@@ -16,10 +16,7 @@ import (
 // testScheme is a cgo-free hybrid used to exercise the concatenation logic
 // without the CTIDH bindings.
 func testScheme() *Scheme {
-	return &Scheme{
-		first:  x25519.Scheme(rand.Reader),
-		second: x448.Scheme(rand.Reader),
-	}
+	return mustNew("X25519-X448", x25519.Scheme(rand.Reader), x448.Scheme(rand.Reader))
 }
 
 // A buffer shorter than the first component key made FromBytes panic with a
@@ -53,11 +50,11 @@ func TestDeriveSecretPropagatesDegenerateHalf(t *testing.T) {
 	require.NoError(t, err)
 
 	// Peer public key: a low-order (all-zero) x25519 half, a valid x448 half.
-	lowFirst := s.first.NewEmptyPublicKey()
+	lowFirst := s.First().NewEmptyPublicKey()
 	require.NoError(t, lowFirst.FromBytes(make([]byte, x25519.PublicKeySize)))
-	validSecond, _, err := s.second.GenerateKeyPair()
+	validSecond, _, err := s.Second().GenerateKeyPair()
 	require.NoError(t, err)
-	peer := &publicKey{scheme: s, first: lowFirst, second: validSecond}
+	peer := s.PublicKeyFromKeys(lowFirst, validSecond)
 
 	secret := s.DeriveSecret(priv, peer)
 	require.True(t, util.CtIsZero(secret),
@@ -71,11 +68,11 @@ func TestDeriveSecretPropagatesDegenerateSecondHalf(t *testing.T) {
 	require.NoError(t, err)
 
 	// Peer public key: a valid x25519 half, a low-order (all-zero) x448 half.
-	validFirst, _, err := s.first.GenerateKeyPair()
+	validFirst, _, err := s.First().GenerateKeyPair()
 	require.NoError(t, err)
-	lowSecond := s.second.NewEmptyPublicKey()
+	lowSecond := s.Second().NewEmptyPublicKey()
 	require.NoError(t, lowSecond.FromBytes(make([]byte, x448.PublicKeySize)))
-	peer := &publicKey{scheme: s, first: validFirst, second: lowSecond}
+	peer := s.PublicKeyFromKeys(validFirst, lowSecond)
 
 	secret := s.DeriveSecret(priv, peer)
 	require.True(t, util.CtIsZero(secret),
