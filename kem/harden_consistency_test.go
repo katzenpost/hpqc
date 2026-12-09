@@ -4,6 +4,8 @@ package kem_test
 
 import (
 	"crypto/rand"
+	"errors"
+	"strings"
 	"testing"
 
 	"github.com/katzenpost/hpqc/kem"
@@ -50,12 +52,31 @@ func TestEqualWrongTypeReturnsFalse(t *testing.T) {
 	}
 }
 
-func TestEncapsulateDeterministicallyReturnsError(t *testing.T) {
+func TestEncapsulateDeterministicallyWrongSeedSizeReturnsError(t *testing.T) {
 	s := adapter.FromNIKE(x25519.Scheme(rand.Reader))
 	pub := mustPub(t, s)
-	if _, _, err := s.(interface {
-		EncapsulateDeterministically(kem.PublicKey, []byte) ([]byte, []byte, error)
-	}).EncapsulateDeterministically(pub, make([]byte, s.SeedSize())); err == nil {
-		t.Fatal("adapter EncapsulateDeterministically: expected error")
+	d, ok := s.(kem.DeterministicEncapsulator)
+	if !ok {
+		t.Fatal("adapter: expected kem.DeterministicEncapsulator")
+	}
+	if _, _, err := d.EncapsulateDeterministically(pub, make([]byte, d.EncapsulationSeedSize()+1)); !errors.Is(err, kem.ErrSeedSize) {
+		t.Fatalf("adapter EncapsulateDeterministically: expected ErrSeedSize, got %v", err)
+	}
+	if _, _, err := d.EncapsulateDeterministically(pub, make([]byte, d.EncapsulationSeedSize())); err != nil {
+		t.Fatalf("adapter EncapsulateDeterministically: %v", err)
+	}
+}
+
+func TestEncapsulateDeterministicallyUnsupported(t *testing.T) {
+	s := xwing.Scheme()
+	if _, ok := s.(kem.DeterministicEncapsulator); ok {
+		t.Fatal("xwing: unexpectedly implements kem.DeterministicEncapsulator")
+	}
+	if _, err := kem.EncapsulationSeedSize(s); !errors.Is(err, kem.ErrNoDeterministicEncapsulation) {
+		t.Fatalf("expected ErrNoDeterministicEncapsulation, got %v", err)
+	}
+	_, _, err := kem.EncapsulateDeterministically(s, mustPub(t, s), nil)
+	if !errors.Is(err, kem.ErrNoDeterministicEncapsulation) || !strings.Contains(err.Error(), s.Name()) {
+		t.Fatalf("expected ErrNoDeterministicEncapsulation naming %s, got %v", s.Name(), err)
 	}
 }

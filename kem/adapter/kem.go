@@ -92,6 +92,7 @@ type Scheme struct {
 }
 
 var _ kem.Scheme = (*Scheme)(nil)
+var _ kem.DeterministicEncapsulator = (*Scheme)(nil)
 var _ kem.PublicKey = (*PublicKey)(nil)
 var _ kem.PrivateKey = (*PrivateKey)(nil)
 
@@ -134,12 +135,12 @@ func (a *Scheme) GenerateKeyPair() (kem.PublicKey, kem.PrivateKey, error) {
 		return nil, nil, err
 	}
 	return &PublicKey{
-			publicKey: pubkey,
-			scheme:    a,
-		}, &PrivateKey{
-			privateKey: privkey,
-			scheme:     a,
-		}, nil
+		publicKey: pubkey,
+		scheme:    a,
+	}, &PrivateKey{
+		privateKey: privkey,
+		scheme:     a,
+	}, nil
 }
 
 // Encapsulate generates a shared key ss for the public key and
@@ -149,23 +150,35 @@ func (a *Scheme) Encapsulate(pk kem.PublicKey) (ct, ss []byte, err error) {
 	if !ok || theirPubkey.scheme != a {
 		return nil, nil, kem.ErrTypeMismatch
 	}
-	myPubkey, sk2, err := a.GenerateKeyPair()
+	myPubkey, myPrivkey, err := a.nike.GenerateKeyPair()
 	if err != nil {
 		return nil, nil, err
 	}
+	return a.encapsulateWith(theirPubkey, myPubkey, myPrivkey)
+}
+
+// encapsulateWith completes the hashed ElGamal encapsulation to theirPubkey
+// with the ephemeral key pair (myPubkey, myPrivkey). Encapsulate draws the
+// ephemeral pair from the NIKE's RNG and EncapsulateDeterministically derives
+// it from a seed; from here on the two paths are identical.
+func (a *Scheme) encapsulateWith(theirPubkey *PublicKey, myPubkey nike.PublicKey, myPrivkey nike.PrivateKey) (
+	ct, ss []byte, err error) {
 	// ss = DH(my_privkey, their_pubkey)
-	ss = a.nike.DeriveSecret(sk2.(*PrivateKey).privateKey, theirPubkey.publicKey)
+	ss = a.nike.DeriveSecret(myPrivkey, theirPubkey.publicKey)
 	defer coreUtil.ExplicitBzero(ss)
 	if coreUtil.CtIsZero(ss) {
 		return nil, nil, ErrLowOrderPoint
 	}
 	// shared_key = PRF(ss, static recipient key, ephemeral key)
 	ss2, err := a.prf.Derive(ss, theirPubkey.publicKey.Bytes(),
-		myPubkey.(*PublicKey).publicKey.Bytes(), a.SharedKeySize())
+		myPubkey.Bytes(), a.SharedKeySize())
 	if err != nil {
 		return nil, nil, err
 	}
-	ct, _ = myPubkey.MarshalBinary()
+	ct, err = myPubkey.MarshalBinary()
+	if err != nil {
+		return nil, nil, err
+	}
 	return ct, ss2, nil
 }
 
@@ -368,31 +381,17 @@ func (a *Scheme) DeriveKeyPair(seed []byte) (kem.PublicKey, kem.PrivateKey) {
 	if len(seed) != a.SeedSize() {
 		panic(fmt.Errorf("%s: provided len(seed) %d != a.SeedSize() %d", kem.ErrSeedSize, len(seed), a.SeedSize()))
 	}
-	h, err := blake2b.NewXOF(0, nil)
-	if err != nil {
-		panic(err)
-	}
-
-	seedHash := blake2b.Sum256(seed)
-	defer coreUtil.ExplicitBzero(seedHash[:])
-	count, err := h.Write(seedHash[:])
-	if err != nil {
-		panic(err)
-	}
-	if count != len(seedHash) {
-		panic("blake2b.XOR failed")
-	}
-	pk, sk, err := a.nike.GenerateKeyPairFromEntropy(h)
+	pk, sk, err := a.nikeKeyPairFromSeed(seed)
 	if err != nil {
 		panic(err)
 	}
 	return &PublicKey{
-			publicKey: pk,
-			scheme:    a,
-		}, &PrivateKey{
-			privateKey: sk,
-			scheme:     a,
-		}
+		publicKey: pk,
+		scheme:    a,
+	}, &PrivateKey{
+		privateKey: sk,
+		scheme:     a,
+	}
 }
 
 // Size of seed used in DeriveKey
@@ -400,12 +399,53 @@ func (a *Scheme) SeedSize() int {
 	return SeedSize
 }
 
+// nikeKeyPairFromSeed derives a NIKE key pair from a SeedSize-byte seed: the
+// NIKE's GenerateKeyPairFromEntropy is run over a BLAKE2b XOF seeded with
+// BLAKE2b-256(seed). DeriveKeyPair and EncapsulateDeterministically share
+// it, so the ephemeral key pair of a deterministic encapsulation under seed
+// is exactly DeriveKeyPair(seed).
+func (a *Scheme) nikeKeyPairFromSeed(seed []byte) (nike.PublicKey, nike.PrivateKey, error) {
+	h, err := blake2b.NewXOF(0, nil)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	seedHash := blake2b.Sum256(seed)
+	defer coreUtil.ExplicitBzero(seedHash[:])
+	count, err := h.Write(seedHash[:])
+	if err != nil {
+		return nil, nil, err
+	}
+	if count != len(seedHash) {
+		return nil, nil, errors.New("adapter: short write to blake2b XOF")
+	}
+	return a.nike.GenerateKeyPairFromEntropy(h)
+}
+
+// EncapsulationSeedSize is the seed length EncapsulateDeterministically
+// takes. It equals SeedSize.
+func (a *Scheme) EncapsulationSeedSize() int {
+	return SeedSize
+}
+
 // EncapsulateDeterministically generates a shared key ss for the public
 // key deterministically from the given seed and encapsulates it into
-// a ciphertext ct. If unsure, you're better off using Encapsulate().
-// Implements ENCAPSULATE as described in NIKE to KEM adapter,
-// see docs/specs/kemsphinx.rst
+// a ciphertext ct. The ephemeral key pair is DeriveKeyPair(seed); the rest
+// is Encapsulate. If unsure, you're better off using Encapsulate().
+// Implements ENCAPSULATE as described in docs/constructions.md.
 func (a *Scheme) EncapsulateDeterministically(pk kem.PublicKey, seed []byte) (
 	ct, ss []byte, err error) {
-	return nil, nil, errors.New("adapter: EncapsulateDeterministically not implemented")
+	theirPubkey, ok := pk.(*PublicKey)
+	if !ok || theirPubkey.scheme != a {
+		return nil, nil, kem.ErrTypeMismatch
+	}
+	if len(seed) != a.EncapsulationSeedSize() {
+		return nil, nil, fmt.Errorf("adapter: %w: len(seed) %d != %d",
+			kem.ErrSeedSize, len(seed), a.EncapsulationSeedSize())
+	}
+	myPubkey, myPrivkey, err := a.nikeKeyPairFromSeed(seed)
+	if err != nil {
+		return nil, nil, err
+	}
+	return a.encapsulateWith(theirPubkey, myPubkey, myPrivkey)
 }
