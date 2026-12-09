@@ -18,3 +18,10 @@ all. A signature by the stream's owner over an index would be checked in
 constant time and would cover re-seeded streams, but only the owner could
 issue one, and it is a new use of the root key that needs its own security
 argument. It is not planned; it is recorded here so the question is not lost.
+
+## KEM: removing round-1 sntrup4591761
+
+`sntrup4591761` and `sntrup4591761-X448` (package `kem/sntrup`) are deprecated
+in favour of `sntrup761` and `sntrup761-X448` (package `kem/sntrup761`), and
+will be removed in a future release. The two are not wire compatible; see
+[docs/schemes.md](docs/schemes.md#migrating-from-sntrup4591761).
