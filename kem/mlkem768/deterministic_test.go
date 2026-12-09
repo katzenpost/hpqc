@@ -4,10 +4,12 @@
 package mlkem768
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
+	"testing/cryptotest"
 
 	"github.com/stretchr/testify/require"
 
@@ -55,4 +57,35 @@ func TestEncapsulateDeterministicallyVectors(t *testing.T) {
 	require.NoError(t, err)
 	_, _, err = d.EncapsulateDeterministically(pk, make([]byte, 31))
 	require.ErrorIs(t, err, kem.ErrSeedSize)
+}
+
+// The randomized path, fed the same entropy through crypto/rand, produces
+// byte-identical output to the deterministic path: Encapsulate draws exactly
+// the 32-byte m that EncapsulateDeterministically takes.
+func TestEncapsulateRandomizedMatchesDeterministic(t *testing.T) {
+	for _, s := range []kem.Scheme{Scheme()} {
+		t.Run(s.Name(), func(t *testing.T) {
+			d := s.(kem.DeterministicEncapsulator)
+			pk, sk, err := s.GenerateKeyPair()
+			require.NoError(t, err)
+
+			cryptotest.SetGlobalRandom(t, 1)
+			seed := make([]byte, d.EncapsulationSeedSize())
+			_, err = rand.Read(seed)
+			require.NoError(t, err)
+
+			cryptotest.SetGlobalRandom(t, 1)
+			ct, ss, err := s.Encapsulate(pk)
+			require.NoError(t, err)
+
+			ctD, ssD, err := d.EncapsulateDeterministically(pk, seed)
+			require.NoError(t, err)
+			require.Equal(t, ct, ctD)
+			require.Equal(t, ss, ssD)
+
+			ssDec, err := s.Decapsulate(sk, ct)
+			require.NoError(t, err)
+			require.Equal(t, ss, ssDec)
+		})
+	}
 }
