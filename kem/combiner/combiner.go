@@ -297,14 +297,16 @@ func (sch *Scheme) Encapsulate(pk kem.PublicKey) (ct, ss []byte, err error) {
 }
 
 // EncapsulationSeedSize returns the seed length EncapsulateDeterministically
-// takes: the sum of the sub-schemes' encapsulation seed sizes. It returns 0
-// if any sub-scheme does not implement kem.DeterministicEncapsulator, in
-// which case EncapsulateDeterministically fails naming that sub-scheme.
+// takes: the sum of the sub-schemes' encapsulation seed sizes. It returns
+// the unsupported sentinel 0 if any sub-scheme lacks deterministic
+// encapsulation, that is, does not implement kem.DeterministicEncapsulator
+// or itself reports 0 (a nested combiner with such a leg). In that case
+// EncapsulateDeterministically fails naming that sub-scheme.
 func (sch *Scheme) EncapsulationSeedSize() int {
 	sum := 0
 	for _, s := range sch.schemes {
 		d, ok := s.(kem.DeterministicEncapsulator)
-		if !ok {
+		if !ok || d.EncapsulationSeedSize() == 0 {
 			return 0
 		}
 		sum += d.EncapsulationSeedSize()
@@ -323,7 +325,7 @@ func (sch *Scheme) EncapsulateDeterministically(pk kem.PublicKey, seed []byte) (
 	subs := make([]kem.DeterministicEncapsulator, len(sch.schemes))
 	for i, s := range sch.schemes {
 		d, ok := s.(kem.DeterministicEncapsulator)
-		if !ok {
+		if !ok || d.EncapsulationSeedSize() == 0 {
 			return nil, nil, fmt.Errorf("combiner %s: sub-scheme %s: %w",
 				sch.name, s.Name(), kem.ErrNoDeterministicEncapsulation)
 		}

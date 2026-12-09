@@ -182,3 +182,29 @@ func TestEncapsulateRandomizedMatchesDeterministic(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, ss, ssDec)
 }
+
+// A leg that implements the interface but reports the unsupported sentinel
+// 0, such as a nested combiner with an X-Wing leg, makes the outer
+// combiner unsupported too, rather than contributing 0 bytes to the seed.
+func TestEncapsulateDeterministicallyNestedUnsupportedLeg(t *testing.T) {
+	inner, err := combiner.New("XWING-X25519", []kem.Scheme{
+		adapter.FromNIKE(x25519.Scheme(rand.Reader)),
+		xwing.Scheme(),
+	})
+	require.NoError(t, err)
+	require.Equal(t, 0, inner.EncapsulationSeedSize())
+
+	outer, err := combiner.New("MLKEM768-(XWING-X25519)", []kem.Scheme{mlkem768.Scheme(), inner})
+	require.NoError(t, err)
+	require.Equal(t, 0, outer.EncapsulationSeedSize())
+
+	pk, _, err := outer.GenerateKeyPair()
+	require.NoError(t, err)
+	seed := make([]byte, mlkem768.EncapsulationSeedSize)
+	_, _, err = outer.EncapsulateDeterministically(pk, seed)
+	require.ErrorIs(t, err, kem.ErrNoDeterministicEncapsulation)
+	require.Contains(t, err.Error(), inner.Name())
+
+	_, err = kem.EncapsulationSeedSize(outer)
+	require.ErrorIs(t, err, kem.ErrNoDeterministicEncapsulation)
+}
