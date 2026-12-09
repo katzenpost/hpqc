@@ -5,13 +5,18 @@ package combiner_test
 
 import (
 	"bytes"
+	cryptorand "crypto/rand"
+	"io"
 	"testing"
+	"testing/cryptotest"
 
 	"github.com/stretchr/testify/require"
+	"golang.org/x/crypto/blake2b"
 
 	"github.com/katzenpost/hpqc/kem"
 	"github.com/katzenpost/hpqc/kem/adapter"
 	"github.com/katzenpost/hpqc/kem/combiner"
+	"github.com/katzenpost/hpqc/kem/hqc"
 	"github.com/katzenpost/hpqc/kem/mlkem768"
 	"github.com/katzenpost/hpqc/kem/xwing"
 	"github.com/katzenpost/hpqc/nike/x25519"
@@ -119,4 +124,61 @@ func TestEncapsulateDeterministicallyUnsupportedLeg(t *testing.T) {
 	require.NoError(t, err)
 	_, _, err = kem.EncapsulateDeterministically(xwing.Scheme(), xpk, nil)
 	require.ErrorIs(t, err, kem.ErrNoDeterministicEncapsulation)
+}
+
+// swapReader lets a test replace a NIKE's RNG after the scheme is built.
+type swapReader struct{ r io.Reader }
+
+func (s *swapReader) Read(p []byte) (int, error) { return s.r.Read(p) }
+
+// The randomized path, fed the same entropy, produces byte-identical output
+// to the deterministic path. The ML-KEM and HQC legs draw from crypto/rand,
+// made deterministic with testing/cryptotest; the X25519 adapter leg draws
+// from its NIKE's RNG, swapped for the stream the adapter derives from its
+// seed slice.
+func TestEncapsulateRandomizedMatchesDeterministic(t *testing.T) {
+	rng := &swapReader{r: rand.Reader}
+	legs := []kem.Scheme{
+		mlkem768.Scheme(),
+		hqc.Scheme128(),
+		adapter.FromNIKE(x25519.Scheme(rng)),
+	}
+	s, err := combiner.New("MLKEM768-HQC128-X25519", legs)
+	require.NoError(t, err)
+	pk, sk, err := s.GenerateKeyPair()
+	require.NoError(t, err)
+
+	sizes := make([]int, len(legs))
+	for i, leg := range legs {
+		sizes[i] = leg.(kem.DeterministicEncapsulator).EncapsulationSeedSize()
+	}
+	cryptoLen := sizes[0] + sizes[1]
+
+	cryptotest.SetGlobalRandom(t, 1)
+	seed := make([]byte, s.EncapsulationSeedSize())
+	_, err = cryptorand.Read(seed[:cryptoLen])
+	require.NoError(t, err)
+	_, err = rand.Reader.Read(seed[cryptoLen:])
+	require.NoError(t, err)
+
+	xof, err := blake2b.NewXOF(0, nil)
+	require.NoError(t, err)
+	h := blake2b.Sum256(seed[cryptoLen:])
+	_, err = xof.Write(h[:])
+	require.NoError(t, err)
+
+	cryptotest.SetGlobalRandom(t, 1)
+	rng.r = xof
+	ct, ss, err := s.Encapsulate(pk)
+	require.NoError(t, err)
+	rng.r = rand.Reader
+
+	ctD, ssD, err := s.EncapsulateDeterministically(pk, seed)
+	require.NoError(t, err)
+	require.Equal(t, ct, ctD)
+	require.Equal(t, ss, ssD)
+
+	ssDec, err := s.Decapsulate(sk, ct)
+	require.NoError(t, err)
+	require.Equal(t, ss, ssDec)
 }
