@@ -75,7 +75,7 @@ concatenated in leg order.
 | Classic McEliece, all ten parameter sets | yes | circl's `EncapsulationSeedSize`, 48 bytes |
 | `sntrup4591761` | yes | 32 bytes |
 | `x25519`, `x448`, `ctidh511`, `ctidh512`, `ctidh1024`, `ctidh2048` (NIKEs through the adapter) | yes | 32 bytes: the ephemeral key pair is `DeriveKeyPair(seed)` |
-| Every combiner hybrid of the above, including `MLKEM768-X25519`, `MLKEM1024-X448`, `MLKEM768-X25519-HQC`, `Kyber768-X25519`, the HQC, FrodoKEM, NTRU Prime, Classic McEliece and CTIDH hybrids | yes | the legs' seeds concatenated; `MLKEM768-X25519` takes 64 bytes (32 for ML-KEM, 32 for X25519) |
+| Every combiner hybrid of the above, including `MLKEM768-X25519`, `MLKEM1024-X448`, `MLKEM768-X25519-HQC`, `Kyber768-X25519`, the X448 three- and four-leg hybrids (`MLKEM768-X448-HQC` to `MLKEM1024-X448-CTIDH1024-mceliece348864`), the HQC, FrodoKEM, NTRU Prime, Classic McEliece and CTIDH hybrids | yes | the legs' seeds concatenated; `MLKEM768-X25519` takes 64 bytes (32 for ML-KEM, 32 for X25519) |
 | `XWING` | no | `filippo.io/mlkem768/xwing` exports no derandomized encapsulation; `kem.EncapsulateDeterministically` returns `kem.ErrNoDeterministicEncapsulation` |
 
 ### Signatures
