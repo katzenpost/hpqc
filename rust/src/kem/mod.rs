@@ -9,6 +9,8 @@ pub mod kyber;
 pub mod mceliece;
 pub mod mlkem;
 pub mod schemes;
+#[cfg(feature = "sntrup761")]
+pub mod sntrup761;
 pub mod xwing;
 
 use core::any::Any;

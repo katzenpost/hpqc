@@ -10,7 +10,7 @@ keywords = ["cryptography", "post-quantum", "kem", "hybrid", "signature"]
 categories = ["cryptography"]
 
 [features]
-default = ["std", "bacap", "voucher", "kem", "ctidh", "ctidh511", "ctidh512", "ctidh2048", "mceliece"]
+default = ["std", "bacap", "voucher", "kem", "ctidh", "ctidh511", "ctidh512", "ctidh2048", "mceliece", "sntrup761"]
 # The dependencies' std and default features, as before the crate was no_std.
 std = [
     "aes-gcm-siv/default",
@@ -38,6 +38,8 @@ ctidh512 = ["ctidh", "highctidh/ctidh512"]
 ctidh2048 = ["ctidh", "highctidh/ctidh2048"]
 # Classic McEliece, which needs std.
 mceliece = ["std", "kem", "dep:pq-mceliece"]
+# sntrup761, whose rand dependency needs std.
+sntrup761 = ["std", "kem", "dep:sntrup761"]
 
 [dependencies]
 aes-gcm-siv = { version = "0.12.1", default-features = false, features = ["aes", "alloc"] }
@@ -57,6 +59,7 @@ pq-mceliece = { version = "0.3.0", default-features = false, features = ["nist",
 rand_core = "0.10"
 sha2 = "0.11.1"
 sha3 = "0.11.0"
+sntrup761 = { version = "0.4.0", optional = true }
 subtle = { version = "2.6.1", default-features = false, features = ["i128"] }
 x25519-dalek = { version = "3.0.0", features = ["static_secrets"] }
 x448 = { version = "0.14.0-pre.12", default-features = false, features = ["static_secrets"] }
@@ -99,8 +102,12 @@ required-features = ["ctidh511", "ctidh512", "ctidh2048"]
 
 [[test]]
 name = "kem_scheme_vectors"
-required-features = ["kem", "ctidh511", "ctidh512", "ctidh2048", "mceliece"]
+required-features = ["kem", "ctidh511", "ctidh512", "ctidh2048", "mceliece", "sntrup761"]
 
 [[test]]
 name = "registry"
-required-features = ["kem", "ctidh511", "ctidh512", "ctidh2048", "mceliece"]
+required-features = ["kem", "ctidh511", "ctidh512", "ctidh2048", "mceliece", "sntrup761"]
+
+[[test]]
+name = "sntrup761_vectors"
+required-features = ["sntrup761"]

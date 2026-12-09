@@ -94,21 +94,28 @@ func genNIKERegistry() vectorFile {
 // order. The generator checks every hybrid vector against the registered
 // scheme's Decapsulate, so a list that drifts from schemes.go fails loudly.
 var kemLegs = map[string][]string{
-	"Kyber768-X25519":                {"x25519", "Kyber768"},
-	"MLKEM512-X25519":                {"x25519", "MLKEM512"},
-	"MLKEM768-X25519":                {"x25519", "MLKEM768"},
-	"MLKEM1024-X25519":               {"x25519", "MLKEM1024"},
-	"MLKEM1024-X448":                 {"x448", "MLKEM1024"},
-	"HQC-128-X25519":                 {"x25519", "HQC-128"},
-	"HQC-192-X25519":                 {"x25519", "HQC-192"},
-	"HQC-256-X25519":                 {"x25519", "HQC-256"},
-	"HQC-256-X448":                   {"x448", "HQC-256"},
-	"MLKEM768-X25519-HQC":            {"MLKEM768", "x25519", "HQC-128"},
-	"FrodoKEM-640-SHAKE-X448":        {"x448", "FrodoKEM-640-SHAKE"},
-	"sntrup4591761-X448":             {"x448", "sntrup4591761"},
-	"MLKEM768-mceliece348864-X25519": {"x25519", "MLKEM768", "mceliece348864"},
-	"CTIDH512-X25519":                {"ctidh512", "x25519"},
-	"CTIDH1024-X448":                 {"ctidh1024", "x448"},
+	"Kyber768-X25519":                         {"x25519", "Kyber768"},
+	"MLKEM512-X25519":                         {"x25519", "MLKEM512"},
+	"MLKEM768-X25519":                         {"x25519", "MLKEM768"},
+	"MLKEM1024-X25519":                        {"x25519", "MLKEM1024"},
+	"MLKEM1024-X448":                          {"x448", "MLKEM1024"},
+	"HQC-128-X25519":                          {"x25519", "HQC-128"},
+	"HQC-192-X25519":                          {"x25519", "HQC-192"},
+	"HQC-256-X25519":                          {"x25519", "HQC-256"},
+	"HQC-256-X448":                            {"x448", "HQC-256"},
+	"MLKEM768-X25519-HQC":                     {"MLKEM768", "x25519", "HQC-128"},
+	"FrodoKEM-640-SHAKE-X448":                 {"x448", "FrodoKEM-640-SHAKE"},
+	"sntrup4591761-X448":                      {"x448", "sntrup4591761"},
+	"MLKEM768-mceliece348864-X25519":          {"x25519", "MLKEM768", "mceliece348864"},
+	"CTIDH512-X25519":                         {"ctidh512", "x25519"},
+	"CTIDH1024-X448":                          {"ctidh1024", "x448"},
+	"MLKEM768-X448-HQC":                       {"MLKEM768", "x448", "HQC-192"},
+	"MLKEM1024-X448-HQC":                      {"MLKEM1024", "x448", "HQC-256"},
+	"MLKEM768-X448-mceliece348864":            {"MLKEM768", "x448", "mceliece348864"},
+	"MLKEM1024-X448-mceliece348864":           {"MLKEM1024", "x448", "mceliece348864"},
+	"MLKEM1024-X448-CTIDH1024-mceliece348864": {"MLKEM1024", "x448", "ctidh1024", "mceliece348864"},
+	"sntrup761-X25519":                        {"x25519", "sntrup761"},
+	"sntrup761-X448":                          {"x448", "sntrup761"},
 }
 
 func init() {
@@ -174,7 +181,7 @@ func encapsulateLeg(name string, pk []byte, r io.Reader) []byte {
 		return eph.Bytes()
 	}
 	switch name {
-	case "sntrup4591761":
+	case "sntrup4591761", "sntrup761":
 		s := kemschemes.ByName(name).(interface {
 			kem.Scheme
 			EncapsulateDeterministically(kem.PublicKey, []byte) ([]byte, []byte, error)
