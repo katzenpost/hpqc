@@ -10,7 +10,7 @@ keywords = ["cryptography", "post-quantum", "kem", "hybrid", "signature"]
 categories = ["cryptography"]
 
 [features]
-default = ["std", "bacap", "voucher", "kem", "ctidh", "mceliece"]
+default = ["std", "bacap", "voucher", "kem", "ctidh", "ctidh511", "ctidh512", "ctidh2048", "frodo", "mceliece"]
 # The dependencies' std and default features, as before the crate was no_std.
 std = [
     "aes-gcm-siv/default",
@@ -23,9 +23,20 @@ std = [
 ]
 bacap = []
 voucher = ["bacap", "ctidh"]
-kem = ["dep:ml-kem"]
+kem = [
+    "dep:hqc-kem",
+    "dep:libcrux-ml-kem",
+    "dep:ml-kem",
+    "dep:x-wing",
+]
 # CTIDH-1024 through highctidh's C library.
 ctidh = ["dep:highctidh"]
+# The other CTIDH field sizes.
+ctidh511 = ["ctidh", "highctidh/ctidh511"]
+ctidh512 = ["ctidh", "highctidh/ctidh512"]
+ctidh2048 = ["ctidh", "highctidh/ctidh2048"]
+# FrodoKEM, whose subtle dependency needs std.
+frodo = ["std", "kem", "dep:frodo-kem"]
 # Classic McEliece, which needs std.
 mceliece = ["std", "kem", "dep:pq-mceliece"]
 
@@ -36,7 +47,10 @@ chacha20poly1305 = { version = "0.11.0", default-features = false, features = ["
 crypto_secretbox = { version = "0.1.1", default-features = false, features = ["alloc", "salsa20"] }
 curve25519-dalek = "5.0.0"
 ed25519-dalek = "3.0.0"
-highctidh = { git = "https://github.com/katzenpost/highctidh-rs", rev = "feae6de91536f345f55afbf33122b6f43b060378", default-features = false, optional = true }
+frodo-kem = { version = "0.1.0", default-features = false, features = ["efrodo640shake"], optional = true }
+highctidh = { git = "https://github.com/katzenpost/highctidh-rs", rev = "bda8ea789ef144a1740141cd6dc26ae5ba597cac", default-features = false, optional = true }
+hqc-kem = { version = "=0.1.0-rc.2", default-features = false, features = ["kgen", "ecap", "dcap"], optional = true }
+libcrux-ml-kem = { version = "0.0.12", default-features = false, features = ["kyber", "mlkem768"], optional = true }
 ml-dsa = { version = "0.1.1", default-features = false, features = ["alloc", "rand_core", "zeroize"] }
 ml-kem = { version = "0.3.2", features = ["zeroize"], optional = true }
 once_cell = { version = "1.21", default-features = false, features = ["alloc", "race"] }
@@ -47,6 +61,7 @@ sha3 = "0.11.0"
 subtle = { version = "2.6.1", default-features = false, features = ["i128"] }
 x25519-dalek = { version = "3.0.0", features = ["static_secrets"] }
 x448 = { version = "0.14.0-pre.12", default-features = false, features = ["static_secrets"] }
+x-wing = { version = "0.1.1", features = ["zeroize"], optional = true }
 zeroize = "1.9.1"
 
 [dev-dependencies]
@@ -81,4 +96,12 @@ required-features = ["mceliece"]
 
 [[test]]
 name = "nike_vectors"
-required-features = ["ctidh"]
+required-features = ["ctidh511", "ctidh512", "ctidh2048"]
+
+[[test]]
+name = "kem_scheme_vectors"
+required-features = ["kem", "ctidh511", "ctidh512", "ctidh2048", "frodo", "mceliece"]
+
+[[test]]
+name = "registry"
+required-features = ["kem", "ctidh511", "ctidh512", "ctidh2048", "frodo", "mceliece"]

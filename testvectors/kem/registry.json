@@ -1,0 +1,408 @@
+{
+  "format_version": 1,
+  "generator": "github.com/katzenpost/hpqc/testvectors/cmd/generate",
+  "primitive": "kem_registry",
+  "description": "Every KEM in kem/schemes, in the order of schemes.All(), with its sizes in bytes. Other implementations check that their registry has the same names and sizes.",
+  "vectors": [
+    {
+      "name": "x25519",
+      "public_key_size": 32,
+      "private_key_size": 32,
+      "ciphertext_size": 32,
+      "shared_secret_size": 32,
+      "seed_size": 32
+    },
+    {
+      "name": "x448",
+      "public_key_size": 56,
+      "private_key_size": 56,
+      "ciphertext_size": 56,
+      "shared_secret_size": 56,
+      "seed_size": 32
+    },
+    {
+      "name": "MLKEM512",
+      "public_key_size": 800,
+      "private_key_size": 864,
+      "ciphertext_size": 768,
+      "shared_secret_size": 32,
+      "seed_size": 64
+    },
+    {
+      "name": "MLKEM768",
+      "public_key_size": 1184,
+      "private_key_size": 1248,
+      "ciphertext_size": 1088,
+      "shared_secret_size": 32,
+      "seed_size": 64
+    },
+    {
+      "name": "MLKEM1024",
+      "public_key_size": 1568,
+      "private_key_size": 1632,
+      "ciphertext_size": 1568,
+      "shared_secret_size": 32,
+      "seed_size": 64
+    },
+    {
+      "name": "sntrup4591761",
+      "public_key_size": 1218,
+      "private_key_size": 1600,
+      "ciphertext_size": 1047,
+      "shared_secret_size": 32,
+      "seed_size": 32
+    },
+    {
+      "name": "HQC-128",
+      "public_key_size": 2241,
+      "private_key_size": 2321,
+      "ciphertext_size": 4433,
+      "shared_secret_size": 32,
+      "seed_size": 32
+    },
+    {
+      "name": "HQC-192",
+      "public_key_size": 4514,
+      "private_key_size": 4602,
+      "ciphertext_size": 8978,
+      "shared_secret_size": 32,
+      "seed_size": 32
+    },
+    {
+      "name": "HQC-256",
+      "public_key_size": 7237,
+      "private_key_size": 7333,
+      "ciphertext_size": 14421,
+      "shared_secret_size": 32,
+      "seed_size": 32
+    },
+    {
+      "name": "FrodoKEM-640-SHAKE",
+      "public_key_size": 9616,
+      "private_key_size": 19888,
+      "ciphertext_size": 9720,
+      "shared_secret_size": 16,
+      "seed_size": 48
+    },
+    {
+      "name": "mceliece348864",
+      "public_key_size": 261120,
+      "private_key_size": 6492,
+      "ciphertext_size": 96,
+      "shared_secret_size": 32,
+      "seed_size": 32
+    },
+    {
+      "name": "mceliece348864f",
+      "public_key_size": 261120,
+      "private_key_size": 6492,
+      "ciphertext_size": 96,
+      "shared_secret_size": 32,
+      "seed_size": 32
+    },
+    {
+      "name": "mceliece460896",
+      "public_key_size": 524160,
+      "private_key_size": 13608,
+      "ciphertext_size": 156,
+      "shared_secret_size": 32,
+      "seed_size": 32
+    },
+    {
+      "name": "mceliece460896f",
+      "public_key_size": 524160,
+      "private_key_size": 13608,
+      "ciphertext_size": 156,
+      "shared_secret_size": 32,
+      "seed_size": 32
+    },
+    {
+      "name": "mceliece6688128",
+      "public_key_size": 1044992,
+      "private_key_size": 13932,
+      "ciphertext_size": 208,
+      "shared_secret_size": 32,
+      "seed_size": 32
+    },
+    {
+      "name": "mceliece6688128f",
+      "public_key_size": 1044992,
+      "private_key_size": 13932,
+      "ciphertext_size": 208,
+      "shared_secret_size": 32,
+      "seed_size": 32
+    },
+    {
+      "name": "mceliece6960119",
+      "public_key_size": 1047319,
+      "private_key_size": 13948,
+      "ciphertext_size": 194,
+      "shared_secret_size": 32,
+      "seed_size": 32
+    },
+    {
+      "name": "mceliece6960119f",
+      "public_key_size": 1047319,
+      "private_key_size": 13948,
+      "ciphertext_size": 194,
+      "shared_secret_size": 32,
+      "seed_size": 32
+    },
+    {
+      "name": "mceliece8192128",
+      "public_key_size": 1357824,
+      "private_key_size": 14120,
+      "ciphertext_size": 208,
+      "shared_secret_size": 32,
+      "seed_size": 32
+    },
+    {
+      "name": "mceliece8192128f",
+      "public_key_size": 1357824,
+      "private_key_size": 14120,
+      "ciphertext_size": 208,
+      "shared_secret_size": 32,
+      "seed_size": 32
+    },
+    {
+      "name": "XWING",
+      "public_key_size": 1216,
+      "private_key_size": 1248,
+      "ciphertext_size": 1120,
+      "shared_secret_size": 32,
+      "seed_size": 32
+    },
+    {
+      "name": "Kyber768-X25519",
+      "public_key_size": 1216,
+      "private_key_size": 2432,
+      "ciphertext_size": 1120,
+      "shared_secret_size": 32,
+      "seed_size": 96
+    },
+    {
+      "name": "MLKEM512-X25519",
+      "public_key_size": 832,
+      "private_key_size": 896,
+      "ciphertext_size": 800,
+      "shared_secret_size": 32,
+      "seed_size": 96
+    },
+    {
+      "name": "MLKEM768-X25519",
+      "public_key_size": 1216,
+      "private_key_size": 1280,
+      "ciphertext_size": 1120,
+      "shared_secret_size": 32,
+      "seed_size": 96
+    },
+    {
+      "name": "MLKEM1024-X25519",
+      "public_key_size": 1600,
+      "private_key_size": 1664,
+      "ciphertext_size": 1600,
+      "shared_secret_size": 32,
+      "seed_size": 96
+    },
+    {
+      "name": "MLKEM1024-X448",
+      "public_key_size": 1624,
+      "private_key_size": 1688,
+      "ciphertext_size": 1624,
+      "shared_secret_size": 32,
+      "seed_size": 96
+    },
+    {
+      "name": "HQC-128-X25519",
+      "public_key_size": 2273,
+      "private_key_size": 2353,
+      "ciphertext_size": 4465,
+      "shared_secret_size": 32,
+      "seed_size": 64
+    },
+    {
+      "name": "HQC-192-X25519",
+      "public_key_size": 4546,
+      "private_key_size": 4634,
+      "ciphertext_size": 9010,
+      "shared_secret_size": 32,
+      "seed_size": 64
+    },
+    {
+      "name": "HQC-256-X25519",
+      "public_key_size": 7269,
+      "private_key_size": 7365,
+      "ciphertext_size": 14453,
+      "shared_secret_size": 32,
+      "seed_size": 64
+    },
+    {
+      "name": "HQC-256-X448",
+      "public_key_size": 7293,
+      "private_key_size": 7389,
+      "ciphertext_size": 14477,
+      "shared_secret_size": 32,
+      "seed_size": 64
+    },
+    {
+      "name": "MLKEM768-X25519-HQC",
+      "public_key_size": 3457,
+      "private_key_size": 3601,
+      "ciphertext_size": 5553,
+      "shared_secret_size": 32,
+      "seed_size": 128
+    },
+    {
+      "name": "FrodoKEM-640-SHAKE-X448",
+      "public_key_size": 9672,
+      "private_key_size": 19944,
+      "ciphertext_size": 9776,
+      "shared_secret_size": 32,
+      "seed_size": 80
+    },
+    {
+      "name": "sntrup4591761-X448",
+      "public_key_size": 1274,
+      "private_key_size": 1656,
+      "ciphertext_size": 1103,
+      "shared_secret_size": 32,
+      "seed_size": 64
+    },
+    {
+      "name": "mceliece348864-X25519",
+      "public_key_size": 261152,
+      "private_key_size": 6524,
+      "ciphertext_size": 128,
+      "shared_secret_size": 32,
+      "seed_size": 64
+    },
+    {
+      "name": "mceliece348864f-X25519",
+      "public_key_size": 261152,
+      "private_key_size": 6524,
+      "ciphertext_size": 128,
+      "shared_secret_size": 32,
+      "seed_size": 64
+    },
+    {
+      "name": "mceliece460896-X25519",
+      "public_key_size": 524192,
+      "private_key_size": 13640,
+      "ciphertext_size": 188,
+      "shared_secret_size": 32,
+      "seed_size": 64
+    },
+    {
+      "name": "mceliece460896f-X25519",
+      "public_key_size": 524192,
+      "private_key_size": 13640,
+      "ciphertext_size": 188,
+      "shared_secret_size": 32,
+      "seed_size": 64
+    },
+    {
+      "name": "mceliece6688128-X25519",
+      "public_key_size": 1045024,
+      "private_key_size": 13964,
+      "ciphertext_size": 240,
+      "shared_secret_size": 32,
+      "seed_size": 64
+    },
+    {
+      "name": "mceliece6688128f-X25519",
+      "public_key_size": 1045024,
+      "private_key_size": 13964,
+      "ciphertext_size": 240,
+      "shared_secret_size": 32,
+      "seed_size": 64
+    },
+    {
+      "name": "mceliece6960119-X25519",
+      "public_key_size": 1047351,
+      "private_key_size": 13980,
+      "ciphertext_size": 226,
+      "shared_secret_size": 32,
+      "seed_size": 64
+    },
+    {
+      "name": "mceliece6960119f-X25519",
+      "public_key_size": 1047351,
+      "private_key_size": 13980,
+      "ciphertext_size": 226,
+      "shared_secret_size": 32,
+      "seed_size": 64
+    },
+    {
+      "name": "mceliece8192128-X25519",
+      "public_key_size": 1357856,
+      "private_key_size": 14152,
+      "ciphertext_size": 240,
+      "shared_secret_size": 32,
+      "seed_size": 64
+    },
+    {
+      "name": "mceliece8192128f-X25519",
+      "public_key_size": 1357856,
+      "private_key_size": 14152,
+      "ciphertext_size": 240,
+      "shared_secret_size": 32,
+      "seed_size": 64
+    },
+    {
+      "name": "MLKEM768-mceliece348864-X25519",
+      "public_key_size": 262336,
+      "private_key_size": 7772,
+      "ciphertext_size": 1216,
+      "shared_secret_size": 32,
+      "seed_size": 128
+    },
+    {
+      "name": "ctidh511",
+      "public_key_size": 64,
+      "private_key_size": 74,
+      "ciphertext_size": 64,
+      "shared_secret_size": 64,
+      "seed_size": 32
+    },
+    {
+      "name": "ctidh512",
+      "public_key_size": 64,
+      "private_key_size": 74,
+      "ciphertext_size": 64,
+      "shared_secret_size": 64,
+      "seed_size": 32
+    },
+    {
+      "name": "ctidh1024",
+      "public_key_size": 128,
+      "private_key_size": 130,
+      "ciphertext_size": 128,
+      "shared_secret_size": 128,
+      "seed_size": 32
+    },
+    {
+      "name": "ctidh2048",
+      "public_key_size": 256,
+      "private_key_size": 231,
+      "ciphertext_size": 256,
+      "shared_secret_size": 256,
+      "seed_size": 32
+    },
+    {
+      "name": "CTIDH512-X25519",
+      "public_key_size": 96,
+      "private_key_size": 106,
+      "ciphertext_size": 96,
+      "shared_secret_size": 32,
+      "seed_size": 64
+    },
+    {
+      "name": "CTIDH1024-X448",
+      "public_key_size": 184,
+      "private_key_size": 186,
+      "ciphertext_size": 184,
+      "shared_secret_size": 32,
+      "seed_size": 64
+    }
+  ]
+}
