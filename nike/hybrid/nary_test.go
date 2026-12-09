@@ -273,7 +273,9 @@ func TestMismatchedArityIsRefused(t *testing.T) {
 	require.NoError(t, err)
 	require.Nil(t, three.PublicKeyFromKeys(x, x))
 	require.Nil(t, three.PublicKeyFromKeys(x, x, x, x))
-	require.NotNil(t, two.PublicKeyFromKeys(x, x))
+	y, _, err := x448.Scheme(rand.Reader).GenerateKeyPair()
+	require.NoError(t, err)
+	require.NotNil(t, two.PublicKeyFromKeys(x, y))
 
 	// Two-leg keys are byte-compatible with their own scheme as before.
 	require.True(t, bytes.Equal(pub2.Bytes(), two.DerivePublicKey(priv2).Bytes()))
