@@ -72,6 +72,17 @@ var potentialSchemes = [...]kem.Scheme{
 			adapter.FromNIKE(x448.Scheme(rand.Reader)),
 		},
 	),
+	// Four legs on four unrelated assumptions: module-LWE, curve discrete
+	// log, CSIDH isogenies and binary Goppa code decoding.
+	mustCombine(
+		"MLKEM1024-X448-CTIDH1024-mceliece348864",
+		[]kem.Scheme{
+			mlkem.Scheme1024(),
+			adapter.FromNIKE(x448.Scheme(rand.Reader)),
+			adapter.FromNIKE(ctidh1024.Scheme()),
+			circlkem.FromCircl(mceliece348864.Scheme()),
+		},
+	),
 }
 
 var allSchemes = []kem.Scheme{
@@ -156,6 +167,42 @@ var allSchemes = []kem.Scheme{
 		[]kem.Scheme{
 			adapter.FromNIKE(x25519.Scheme(rand.Reader)),
 			hqc.Scheme128(),
+		},
+	),
+
+	// X448 variants of the three-leg hybrids. The HQC leg matches the ML-KEM
+	// security category: HQC-192 with ML-KEM-768, HQC-256 with ML-KEM-1024.
+	// The McEliece leg is the smallest parameter set, mceliece348864.
+	mustCombine(
+		"MLKEM768-X448-HQC",
+		[]kem.Scheme{
+			mlkem768.Scheme(),
+			adapter.FromNIKE(x448.Scheme(rand.Reader)),
+			hqc.Scheme192(),
+		},
+	),
+	mustCombine(
+		"MLKEM1024-X448-HQC",
+		[]kem.Scheme{
+			mlkem.Scheme1024(),
+			adapter.FromNIKE(x448.Scheme(rand.Reader)),
+			hqc.Scheme256(),
+		},
+	),
+	mustCombine(
+		"MLKEM768-X448-mceliece348864",
+		[]kem.Scheme{
+			mlkem768.Scheme(),
+			adapter.FromNIKE(x448.Scheme(rand.Reader)),
+			circlkem.FromCircl(mceliece348864.Scheme()),
+		},
+	),
+	mustCombine(
+		"MLKEM1024-X448-mceliece348864",
+		[]kem.Scheme{
+			mlkem.Scheme1024(),
+			adapter.FromNIKE(x448.Scheme(rand.Reader)),
+			circlkem.FromCircl(mceliece348864.Scheme()),
 		},
 	),
 	mustCombine(
