@@ -144,3 +144,19 @@ func TestSntrup761Sizes(t *testing.T) {
 	require.NotNil(t, ByName("sntrup4591761"))
 	require.NotNil(t, ByName("sntrup4591761-X448"))
 }
+
+// X448-CTIDH1024-sntrup761-HQC: sizes are the sum of the legs, in name order.
+func TestX448CTIDH1024Sntrup761HQCSizes(t *testing.T) {
+	s := ByName("X448-CTIDH1024-sntrup761-HQC")
+	require.NotNil(t, s)
+	pk, ct := 0, 0
+	for _, l := range []string{"x448", "ctidh1024", "sntrup761", "HQC-256"} {
+		leg := ByName(l)
+		require.NotNil(t, leg, l)
+		pk += leg.PublicKeySize()
+		ct += leg.CiphertextSize()
+	}
+	require.Equal(t, pk, s.PublicKeySize())
+	require.Equal(t, ct, s.CiphertextSize())
+	require.Equal(t, 32, s.SharedKeySize())
+}
