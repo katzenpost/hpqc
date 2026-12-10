@@ -75,9 +75,27 @@ var potentialSchemes = [...]kem.Scheme{
 	),
 	// Four legs on four unrelated assumptions, none of them module-LWE:
 	// curve discrete log, CSIDH isogenies, NTRU Prime lattices and
-	// quasi-cyclic code decoding (HQC-256, the top HQC category).
+	// quasi-cyclic code decoding, one per HQC level (named in full).
 	mustCombine(
-		"X448-CTIDH1024-sntrup761-HQC",
+		"X448-CTIDH1024-sntrup761-HQC-128",
+		[]kem.Scheme{
+			adapter.FromNIKE(x448.Scheme(rand.Reader)),
+			adapter.FromNIKE(ctidh1024.Scheme()),
+			sntrup761.Scheme(),
+			hqc.Scheme128(),
+		},
+	),
+	mustCombine(
+		"X448-CTIDH1024-sntrup761-HQC-192",
+		[]kem.Scheme{
+			adapter.FromNIKE(x448.Scheme(rand.Reader)),
+			adapter.FromNIKE(ctidh1024.Scheme()),
+			sntrup761.Scheme(),
+			hqc.Scheme192(),
+		},
+	),
+	mustCombine(
+		"X448-CTIDH1024-sntrup761-HQC-256",
 		[]kem.Scheme{
 			adapter.FromNIKE(x448.Scheme(rand.Reader)),
 			adapter.FromNIKE(ctidh1024.Scheme()),

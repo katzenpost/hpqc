@@ -145,18 +145,24 @@ func TestSntrup761Sizes(t *testing.T) {
 	require.NotNil(t, ByName("sntrup4591761-X448"))
 }
 
-// X448-CTIDH1024-sntrup761-HQC: sizes are the sum of the legs, in name order.
+// X448-CTIDH1024-sntrup761-HQC-{128,192,256}: one per HQC level; sizes
+// are the sum of the legs, in name order. The name always states the
+// HQC level.
 func TestX448CTIDH1024Sntrup761HQCSizes(t *testing.T) {
-	s := ByName("X448-CTIDH1024-sntrup761-HQC")
-	require.NotNil(t, s)
-	pk, ct := 0, 0
-	for _, l := range []string{"x448", "ctidh1024", "sntrup761", "HQC-256"} {
-		leg := ByName(l)
-		require.NotNil(t, leg, l)
-		pk += leg.PublicKeySize()
-		ct += leg.CiphertextSize()
+	for _, level := range []string{"HQC-128", "HQC-192", "HQC-256"} {
+		name := "X448-CTIDH1024-sntrup761-" + level
+		s := ByName(name)
+		require.NotNil(t, s, name)
+		pk, ct := 0, 0
+		for _, l := range []string{"x448", "ctidh1024", "sntrup761", level} {
+			leg := ByName(l)
+			require.NotNil(t, leg, l)
+			pk += leg.PublicKeySize()
+			ct += leg.CiphertextSize()
+		}
+		require.Equal(t, pk, s.PublicKeySize(), name)
+		require.Equal(t, ct, s.CiphertextSize(), name)
+		require.Equal(t, 32, s.SharedKeySize(), name)
 	}
-	require.Equal(t, pk, s.PublicKeySize())
-	require.Equal(t, ct, s.CiphertextSize())
-	require.Equal(t, 32, s.SharedKeySize())
+	require.Nil(t, ByName("X448-CTIDH1024-sntrup761-HQC"), "the HQC level is part of the name")
 }
