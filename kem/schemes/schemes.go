@@ -77,7 +77,7 @@ var potentialSchemes = [...]kem.Scheme{
 	// curve discrete log, CSIDH isogenies, NTRU Prime lattices and
 	// quasi-cyclic code decoding, one per HQC level (named in full).
 	mustCombine(
-		"X448-CTIDH1024-sntrup761-HQC-128",
+		"X448-CTIDH1024-sntrup761-HQC128",
 		[]kem.Scheme{
 			adapter.FromNIKE(x448.Scheme(rand.Reader)),
 			adapter.FromNIKE(ctidh1024.Scheme()),
@@ -86,7 +86,7 @@ var potentialSchemes = [...]kem.Scheme{
 		},
 	),
 	mustCombine(
-		"X448-CTIDH1024-sntrup761-HQC-192",
+		"X448-CTIDH1024-sntrup761-HQC192",
 		[]kem.Scheme{
 			adapter.FromNIKE(x448.Scheme(rand.Reader)),
 			adapter.FromNIKE(ctidh1024.Scheme()),
@@ -95,7 +95,7 @@ var potentialSchemes = [...]kem.Scheme{
 		},
 	),
 	mustCombine(
-		"X448-CTIDH1024-sntrup761-HQC-256",
+		"X448-CTIDH1024-sntrup761-HQC256",
 		[]kem.Scheme{
 			adapter.FromNIKE(x448.Scheme(rand.Reader)),
 			adapter.FromNIKE(ctidh1024.Scheme()),
