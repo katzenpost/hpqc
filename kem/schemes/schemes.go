@@ -73,6 +73,36 @@ var potentialSchemes = [...]kem.Scheme{
 			adapter.FromNIKE(x448.Scheme(rand.Reader)),
 		},
 	),
+	// Four legs on four unrelated assumptions, none of them module-LWE:
+	// curve discrete log, CSIDH isogenies, NTRU Prime lattices and
+	// quasi-cyclic code decoding, one per HQC level (named in full).
+	mustCombine(
+		"X448-CTIDH1024-sntrup761-HQC128",
+		[]kem.Scheme{
+			adapter.FromNIKE(x448.Scheme(rand.Reader)),
+			adapter.FromNIKE(ctidh1024.Scheme()),
+			sntrup761.Scheme(),
+			hqc.Scheme128(),
+		},
+	),
+	mustCombine(
+		"X448-CTIDH1024-sntrup761-HQC192",
+		[]kem.Scheme{
+			adapter.FromNIKE(x448.Scheme(rand.Reader)),
+			adapter.FromNIKE(ctidh1024.Scheme()),
+			sntrup761.Scheme(),
+			hqc.Scheme192(),
+		},
+	),
+	mustCombine(
+		"X448-CTIDH1024-sntrup761-HQC256",
+		[]kem.Scheme{
+			adapter.FromNIKE(x448.Scheme(rand.Reader)),
+			adapter.FromNIKE(ctidh1024.Scheme()),
+			sntrup761.Scheme(),
+			hqc.Scheme256(),
+		},
+	),
 }
 
 var allSchemes = []kem.Scheme{
