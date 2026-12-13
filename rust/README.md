@@ -15,7 +15,8 @@ behind object-safe traits, so they can be composed and selected at runtime.
   blinding.
 - `bacap`: BACAP, the blinded capability scheme of
   [Echomix](https://arxiv.org/abs/2501.02933) section 4.
-- `protocols`: the sealed box and MKEM over any NIKE.
+- `protocols`: the sealed box and MKEM over any NIKE, and `kdr`, the KEM
+  double ratchet over any KEM.
 - `aead`: XChaCha20-Poly1305, ChaCha20-Poly1305 and AES-256-GCM-SIV, each
   declaring how its nonces may be chosen.
 - `hash`: BLAKE2b-256/512, SHA-256, SHA-512, SHA-512/256 and SHA3-256/512,
@@ -34,6 +35,7 @@ picks what it needs, e.g. `default-features = false, features = ["bacap",
 - `std`: the dependencies' std and default features.
 - `bacap`, `voucher`: those modules. `voucher` needs `bacap` and `ctidh`.
 - `kem`: the `kem` module.
+- `kdr`: the KEM double ratchet, `protocols::kdr`. It needs `kem`.
 - `ctidh`: CTIDH-1024 and its hybrids, through highctidh-rs and highctidh's
   C library. On bare metal the final link provides
   `highctidh_1024_randombytes`.

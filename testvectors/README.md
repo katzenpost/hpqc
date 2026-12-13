@@ -52,6 +52,9 @@ testvectors/
 ├── nike/schemes.json           # keys, secrets and blinding of the registered NIKEs
 ├── nike/registry.json          # every registered NIKE with its key sizes
 ├── protocols/sealedbox.json    # sealed box ciphertexts over X25519 and X25519-CTIDH1024
+├── kdr/                        # KEM double ratchet, from the Rust crate
+│   ├── kdf.json                #   its key derivations and ratchet key pairs
+│   └── session_*.json          #   two-party sessions, one file per scenario
 ├── sign/schemes.json           # key derivation and signatures of the registered signature schemes
 ├── sign/falcon_rust.json       # Falcon keys and signatures made by the Rust port, for Go
 └── cmd/
@@ -135,6 +138,14 @@ what Rust makes; from `rust/`:
 
 ```sh
 HPQC_WRITE_VECTORS=1 cargo test --test falcon_vectors
+```
+
+The `kdr/` vectors come from the Rust crate instead, whose tests fail when
+the committed files differ from what it generates. Regenerate them from
+`rust/` with:
+
+```sh
+HPQC_WRITE_VECTORS=1 cargo test --lib protocols::kdr::vectors
 ```
 
 ## BACAP inputs

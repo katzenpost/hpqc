@@ -154,3 +154,19 @@ key derivation differs from libsodium's, so the two do not interoperate even
 over X25519. With a hybrid NIKE such as `X25519-CTIDH1024` it is
 post-quantum. A sealed box adds the NIKE public key size plus 16 bytes to its
 plaintext; for one recipient that is smaller than MKEM.
+
+## KEM double ratchet
+
+The Rust crate's `protocols::kdr` (the `kdr` feature) is a double ratchet
+whose ratchet steps are KEM encapsulations, over any KEM; the default is the
+`MLKEM768-X25519` combiner. Both parties start from a shared secret, and the
+initiator from the responder's first KEM public key, all from a handshake of
+the caller's. Every header carries the sender's current KEM public key and
+the ciphertext of its last ratchet step. A party that receives a new public
+key decapsulates that ciphertext for its new receiving chain, then
+encapsulates to the new key, from a fresh key pair of its own, for its new
+sending chain. Each message has its own key from a symmetric chain, and the
+keys of skipped messages are kept within configurable limits, so messages
+may arrive out of order or not at all. Headers can be encrypted too. A
+message adds 2361 bytes to its plaintext with the default KEM. It has no Go
+implementation yet; its vectors are in `testvectors/kdr/`.
