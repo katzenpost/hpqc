@@ -14,7 +14,8 @@ behind object-safe traits, so they can be composed and selected at runtime.
   and Ed25519 key blinding.
 - `bacap`: BACAP, the blinded capability scheme of
   [Echomix](https://arxiv.org/abs/2501.02933) section 4.
-- `protocols`: the sealed box and MKEM over any NIKE.
+- `protocols`: the sealed box and MKEM over any NIKE, and `kdr`, the KEM
+  double ratchet over any KEM.
 - `voucher`: the Contact Voucher, how a newcomer joins a Pigeonhole group.
 
 ## Features
@@ -27,6 +28,7 @@ picks what it needs, e.g. `default-features = false, features = ["bacap",
 - `std`: the dependencies' std and default features.
 - `bacap`, `voucher`: those modules. `voucher` needs `bacap` and `ctidh`.
 - `kem`: the `kem` module.
+- `kdr`: the KEM double ratchet, `protocols::kdr`. It needs `kem`.
 - `ctidh`: CTIDH-1024 and its hybrids, through highctidh-rs and highctidh's
   C library. On bare metal the final link provides
   `highctidh_1024_randombytes`.

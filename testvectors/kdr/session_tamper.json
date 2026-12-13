@@ -1,0 +1,510 @@
+{
+  "description": "KEM double ratchet (KDR v1) sessions: a message of the current chain and a message starting a new chain, each refused with its version, pn, n, pk, ct or last body byte changed, cut one byte short of the shortest message, and with ML-KEM an invalid public key, then delivered intact. Each vector is a two-party session: the KEM, the header mode, the receiver limits both parties use, the handshake's shared secret and associated data, and the responder's first key pair as a derive_key seed. Events run in order. init starts the initiator (init_initiator with the responder's public key) or the responder (init_responder with its key). encrypt seals plaintext_hex and gives message_hex under the event's id, or fails with error. decrypt opens the message of an earlier id, first XORing xor_hex into it at offset (tamper) or cutting it to truncate bytes, and gives plaintext_hex or fails with error. reload encodes the state with to_bytes and decodes it again. rng_hex is exactly the randomness the operation draws, and state_digest_hex is BLAKE2b-256 of the party's to_bytes() after it: a refused message leaves it unchanged. Error names: not_ready, chain_exhausted, too_many_skipped, duplicate_message, decryption_failed, short_message, unsupported_version, invalid_public_key, low_order_point.",
+  "format_version": 1,
+  "generator": "github.com/katzenpost/hpqc/rust/src/protocols/kdr/vectors.rs",
+  "primitive": "kdr_session_tamper",
+  "vectors": [
+    {
+      "associated_data_hex": "687071632d6b64722d763120766563746f72733a2074616d7065722f7832353531392f706c61696e",
+      "events": [
+        {
+          "op": "init",
+          "party": "initiator",
+          "rng_hex": "2de146c66f5cd306f799d4ef1c3cc5ca2e9eb8355acbf09b2335346eec75a894",
+          "state_digest_hex": "7c05585a3331bb0092d69eda3c1b52a3e79a5904bf556df22db5413f19367db5"
+        },
+        {
+          "op": "init",
+          "party": "responder",
+          "rng_hex": "",
+          "state_digest_hex": "0b7c4af72e6c801e03dfdffe4c4a40056612ad962248a5a63a97a3e899f22814"
+        },
+        {
+          "id": "a1",
+          "message_hex": "0100000000000000001825720facdba33d41a949753373fcf20954296a3c24a20f4f973444b49e2a2ea080cb0ff2b5e0b49382bf57815dbf7eaef5047f7b531bbc312bc3a01285ec0753814b538fdf9f060b82652d808890e4e27924911212e784cbd8",
+          "op": "encrypt",
+          "party": "initiator",
+          "plaintext_hex": "6d657373616765206131",
+          "rng_hex": "",
+          "state_digest_hex": "39c1b38fc6faec1f1dc79b373360d5471968bfed7efb45ce4c812bdf10e06734"
+        },
+        {
+          "id": "a2",
+          "message_hex": "0100000000000000011825720facdba33d41a949753373fcf20954296a3c24a20f4f973444b49e2a2ea080cb0ff2b5e0b49382bf57815dbf7eaef5047f7b531bbc312bc3a01285ec075db3ef3b2149cfadc8f015e73b99f90c4d0ffc59fcfa03d77ebd",
+          "op": "encrypt",
+          "party": "initiator",
+          "plaintext_hex": "6d657373616765206132",
+          "rng_hex": "",
+          "state_digest_hex": "054cce28600385352cf06958e405f8ff3ff990396caf30520d5b71ef790fd717"
+        },
+        {
+          "message": "a1",
+          "op": "decrypt",
+          "party": "responder",
+          "plaintext_hex": "6d657373616765206131",
+          "rng_hex": "846d818f330d04364d3a57f4aa2cdd70866cca7a19bd43c0fed38ff76e95c464",
+          "state_digest_hex": "5f4f5e9c071ca5c6c9259ebcab803a6bfb68f6851e6ac8bafa2a8fa16584b7c2"
+        },
+        {
+          "error": "unsupported_version",
+          "message": "a2",
+          "op": "decrypt",
+          "party": "responder",
+          "rng_hex": "",
+          "state_digest_hex": "5f4f5e9c071ca5c6c9259ebcab803a6bfb68f6851e6ac8bafa2a8fa16584b7c2",
+          "tamper": {
+            "offset": 0,
+            "xor_hex": "03"
+          }
+        },
+        {
+          "error": "decryption_failed",
+          "message": "a2",
+          "op": "decrypt",
+          "party": "responder",
+          "rng_hex": "",
+          "state_digest_hex": "5f4f5e9c071ca5c6c9259ebcab803a6bfb68f6851e6ac8bafa2a8fa16584b7c2",
+          "tamper": {
+            "offset": 4,
+            "xor_hex": "01"
+          }
+        },
+        {
+          "error": "decryption_failed",
+          "message": "a2",
+          "op": "decrypt",
+          "party": "responder",
+          "rng_hex": "",
+          "state_digest_hex": "5f4f5e9c071ca5c6c9259ebcab803a6bfb68f6851e6ac8bafa2a8fa16584b7c2",
+          "tamper": {
+            "offset": 8,
+            "xor_hex": "02"
+          }
+        },
+        {
+          "error": "decryption_failed",
+          "message": "a2",
+          "op": "decrypt",
+          "party": "responder",
+          "rng_hex": "",
+          "state_digest_hex": "5f4f5e9c071ca5c6c9259ebcab803a6bfb68f6851e6ac8bafa2a8fa16584b7c2",
+          "tamper": {
+            "offset": 9,
+            "xor_hex": "01"
+          }
+        },
+        {
+          "error": "decryption_failed",
+          "message": "a2",
+          "op": "decrypt",
+          "party": "responder",
+          "rng_hex": "",
+          "state_digest_hex": "5f4f5e9c071ca5c6c9259ebcab803a6bfb68f6851e6ac8bafa2a8fa16584b7c2",
+          "tamper": {
+            "offset": 41,
+            "xor_hex": "01"
+          }
+        },
+        {
+          "error": "decryption_failed",
+          "message": "a2",
+          "op": "decrypt",
+          "party": "responder",
+          "rng_hex": "",
+          "state_digest_hex": "5f4f5e9c071ca5c6c9259ebcab803a6bfb68f6851e6ac8bafa2a8fa16584b7c2",
+          "tamper": {
+            "offset": 98,
+            "xor_hex": "01"
+          }
+        },
+        {
+          "error": "short_message",
+          "message": "a2",
+          "op": "decrypt",
+          "party": "responder",
+          "rng_hex": "",
+          "state_digest_hex": "5f4f5e9c071ca5c6c9259ebcab803a6bfb68f6851e6ac8bafa2a8fa16584b7c2",
+          "truncate": 88
+        },
+        {
+          "message": "a2",
+          "op": "decrypt",
+          "party": "responder",
+          "plaintext_hex": "6d657373616765206132",
+          "rng_hex": "",
+          "state_digest_hex": "a1a43b7eb433cefce19b522d23b45216331980435361a363117414ceee055321"
+        },
+        {
+          "id": "b1",
+          "message_hex": "0100000000000000006de18f526d620b5f5fb600328c7462c42e502f854bae94b63b45145cae88635c2fd0df055b2c89c9dab75e5e6346eec45bfa8aa34e9b4212a1235979ebffd23cffe93899a5d8bb14625a43b86bd7398331d5c40e692f773f1c0f",
+          "op": "encrypt",
+          "party": "responder",
+          "plaintext_hex": "6d657373616765206231",
+          "rng_hex": "",
+          "state_digest_hex": "94a50c4c7d1ec1c2e7d40258cfebf87f605b9ea09eb49ed10fd41ede3ad6939d"
+        },
+        {
+          "error": "unsupported_version",
+          "message": "b1",
+          "op": "decrypt",
+          "party": "initiator",
+          "rng_hex": "",
+          "state_digest_hex": "054cce28600385352cf06958e405f8ff3ff990396caf30520d5b71ef790fd717",
+          "tamper": {
+            "offset": 0,
+            "xor_hex": "03"
+          }
+        },
+        {
+          "error": "decryption_failed",
+          "message": "b1",
+          "op": "decrypt",
+          "party": "initiator",
+          "rng_hex": "",
+          "state_digest_hex": "054cce28600385352cf06958e405f8ff3ff990396caf30520d5b71ef790fd717",
+          "tamper": {
+            "offset": 4,
+            "xor_hex": "01"
+          }
+        },
+        {
+          "error": "decryption_failed",
+          "message": "b1",
+          "op": "decrypt",
+          "party": "initiator",
+          "rng_hex": "",
+          "state_digest_hex": "054cce28600385352cf06958e405f8ff3ff990396caf30520d5b71ef790fd717",
+          "tamper": {
+            "offset": 8,
+            "xor_hex": "02"
+          }
+        },
+        {
+          "error": "decryption_failed",
+          "message": "b1",
+          "op": "decrypt",
+          "party": "initiator",
+          "rng_hex": "",
+          "state_digest_hex": "054cce28600385352cf06958e405f8ff3ff990396caf30520d5b71ef790fd717",
+          "tamper": {
+            "offset": 9,
+            "xor_hex": "01"
+          }
+        },
+        {
+          "error": "decryption_failed",
+          "message": "b1",
+          "op": "decrypt",
+          "party": "initiator",
+          "rng_hex": "",
+          "state_digest_hex": "054cce28600385352cf06958e405f8ff3ff990396caf30520d5b71ef790fd717",
+          "tamper": {
+            "offset": 41,
+            "xor_hex": "01"
+          }
+        },
+        {
+          "error": "decryption_failed",
+          "message": "b1",
+          "op": "decrypt",
+          "party": "initiator",
+          "rng_hex": "",
+          "state_digest_hex": "054cce28600385352cf06958e405f8ff3ff990396caf30520d5b71ef790fd717",
+          "tamper": {
+            "offset": 98,
+            "xor_hex": "01"
+          }
+        },
+        {
+          "error": "short_message",
+          "message": "b1",
+          "op": "decrypt",
+          "party": "initiator",
+          "rng_hex": "",
+          "state_digest_hex": "054cce28600385352cf06958e405f8ff3ff990396caf30520d5b71ef790fd717",
+          "truncate": 88
+        },
+        {
+          "message": "b1",
+          "op": "decrypt",
+          "party": "initiator",
+          "plaintext_hex": "6d657373616765206231",
+          "rng_hex": "82a1bf408ed7e416d6461d1db74d577899734b9105dc5c52f78fd800e90193f2",
+          "state_digest_hex": "2f0b8a9b2f73624f16c02fb02738413b41e966719764c2992cb175247b778054"
+        }
+      ],
+      "header_encryption": false,
+      "kem_name": "x25519",
+      "max_skip": 1000,
+      "max_skipped_age": 10,
+      "max_skipped_total": 2000,
+      "name": "tamper/x25519/plain",
+      "responder_public_key_hex": "ed2fdddd48e425a7e1c78859e5fb30a6644fb9565d523430a029ddc646cc3205",
+      "responder_seed_hex": "3f6dde92b6d68cf334ce6942030dd7dc22ec3033c4d1f36dc1201f57448f319f",
+      "shared_secret_hex": "ea6d192aa3483c64d33d2acd9ef9e2f9a79c3b1609a384f98e93f314ef1ea2bf"
+    },
+    {
+      "associated_data_hex": "687071632d6b64722d763120766563746f72733a2074616d7065722f4d4c4b454d3736382d5832353531392f706c61696e",
+      "events": [
+        {
+          "op": "init",
+          "party": "initiator",
+          "rng_hex": "96e864151ce92f86abb4b3cdca09eb1fbff36877bfca57caed925156a2d1b431",
+          "state_digest_hex": "45cf95989981171196292f766b9e514b7474e6a9bfe1d3710b085dfa04fb0a52"
+        },
+        {
+          "op": "init",
+          "party": "responder",
+          "rng_hex": "",
+          "state_digest_hex": "9d1fa8f8a13f89683c1145304d70b0b072e9e43293b436de3a73ddacccae08ad"
+        },
+        {
+          "id": "a1",
+          "message_hex": "0100000000000000000ffe35642fc5977a604ec639edfc68a7151057a6cf71a94b2fb84c6de613dd3653da118098a100cc10113b6fb4329ec6f4cead6bcfb61c8962080d7101a82d1026921098135218bcca957e192a2b80a097dabcc0bb56bf152ea8c02feb1509e35a70d508695338b1ac3186b9ba4f50f586a49b63ef313e91537c694cc1dc2706aaa24f72309267937d01748821fb9556c523e0111d78b256920616567a2ee370a1b6a18ecbe1afd9e35fb25ac5768505141bbcb924b796da1ae162c6cd9a4442421a9f6b38e82b8db1730ae7fbbebc23221e219ea0a88fa7c65b483b4e4ed989cd886358f49f22353726d1c77e402bb11841567755f0879afc975bafc06715f63d2cc22d95044e40cb43f2448675277d59038e8786189b43aaa8e34a2f9bbc056a25f8e00a51abb7e836b8ea423479519033b6a05cf75865e26392f671fb421afb28844aa9acf9c22536e18944549261302cb117be706c1b590420c8927333c927ebcc96e22820ed55abe0e60cea53513e588cdbb3a1736270ec8a6bdbb46ad31725ffcaccae40986cc36c1c79460ea6925f18a637bcbdd80362d02171ba8340bfdb7ecb940abadab447971a2728bcd2a67a43a45820f9bb6ef16bf73525da1161d8781e3afc90ba538a4ca951280b9c231276f153024e12064a2121701ccecbe239b708ce9bb4b72d068b83e14d0232654e098ed926690cd1b768a15ef22493e806d0dd35c80f2a3722ea0c78d41e76b3553959bcbfd3a0eed80cb69b53cf2a30dbba947f40559eb25ea9850c3772cf7a6b86bb8141f5bc82bfa9387c86475c969048ab6d6ae012ffe1cdaa04ba2f62af5527892951014344afec052939f862a67346d4c46b7f514159e3b62e7561ff8c2cc9357079f90480dc85879821004b092e0cb6faf3bfa761c54c0c1639c69131956ae7930a8d1b8ea279c0dda88299972cd3c93794f98bb7e1724ee435884a65b4c89fa64c63fd5a3dc771bb1db2ac8dc520d92c8d015c0c8315b13c4b9b0b739a5f064e4ba7b235a752eaf53f02f5af37b2841645608d2240392803da64342f859a1f81080e146248eb4d28b26b9c571812c5b7cbe4aea8189a835caa478a7113408173f7c1ef9795bf8461b0f8156485b8419a4a55708eda001efd18bb378782cc4726f76375dfc5a4c0269290466a4bc171e4f50dee2857ea7430227263e9819a13099759c51ca25983606a4a81182465092783f26d33f0aeee855505cc4f28569fcc59b3a2185a4af33395705b21766f5ef5a07386943ca7b76b23163f750302b461b57a00a1732b8de2279a6c0fec577257d0295fe112a2f12b3f640e87971a40a344072bb33b0600b4207547fc0a23e6a06995c79402a18640c117e368d273820395cc7ba93aa9444ec3d32a4397598058026b2c1b356b89dfe8480a8916ab491e2232c2f1144fc4489606db0413f4c16d3699b2b9033df118aa08ae923136e02499d5f03679624f74f940fb159224eb2290d6ab12a7abae1916aa8299ee029fcf589da0f881f38892a6997181364882c66dab4c13dfd49370b8501bd5ac22b31f08e88481178794b45f4f258e66742f9d74ce16ab61036bb90b33355be26230dc1555099ad8438cb17414ffa73a67f6c296437d3333ad42923523bcbf731b343d119650067bc2c79da80a1ed36c5744663de68d92da29b8ff3841600cc118facd3e664172397a647501fbe97e7b1bc4c9efc31629febfb3b984329ddbbc16c142afb86660685713ae662b2548a546879e58600999b7241b257a9c617f75f79a82a037ab1e6b2eab86253e69d1dbe54176f5cafd290e4767440b6dfd940b11fb0e3fe087f4442d552e6f9fc89fa83073329520a897860ddbcff32457e511c86ed9f9528092fd4f8b75bc86c3bb64ffd060110f78922e0a54115f37f7b555b10df81191a4977b6ce0611466bf8febbfef3034eada9771674fe48bfe56794c168a84e8cd5a63085c1f53c719481384b14e7d508feb2be1497a07f662e47321f62ae14d7a596cbcbf8251270e70a4ec3f0fa8037d5be27d6320c9bd5a66495568fb424f60e03c2acbe9d1c814280984858c8e1c9da4e4fd2cca8f57eefe85eadef8925e203aeb735e4ce3291d55f57a063bcaa39ce6594b0584ad2d461fb598908dbf68813f6d1cd9bcc5e25939f180e45acc268b9573155d6b37083e0f67417b2eb48cc18d8ce2ac803281459fba7544f763c11aed2a0526ab875a92965f27be6b8c18e482b28aeb9f1f99e736d6e7c206e3a6fe7f1cf6c42640054752faa2d1c9f828116e5bf5f59393a46c22c742a155dedf206b616006380f6e56fbe1c325700385d95d00c1c51ec3643a1af4a71dd88444447d719574e5cd9d8752067d856ab1159f0501f0bc077c5c50b4edc74cf48fe08c9a370bb2c94be3f073ca9947dffed713ab7421e9b8646a9791fd2e4ec5edfe015280e4afe54440e81672bdcaa729b1b39282b7bbd0d4026476a3f8b8ba2d25784b4232559419a93726d536e7bee0aab72150c6a36d443541fe9ee98b58cba7a5d10c1e35b53b7f508104c02ebe07a535178395f1eeaa53531236e5bebfcb12ca22d81dc2874cfcd6ab917fa60b3701d2d04d02f67ad61448d5feda891ace154c28729f566ef3c8e94026b64b91cfcb6e1881a1b2e84e73ec33380a2bfe03ae17fff4baec43cab109734465a78962ec29c5b1a1cef936e75f40638e1afe53e59f2a4930c7a7e1edecc01d20c1bc510404d644d7684adaf70bca4bfda5b50a8df3fdcab84f791e0b50baef288e5655cd5e13d1f62b87bda80151b7c4fe58be13a37968ce68c0c8a3a8a542765c4ba9a12c8eb269f5ae9c5f07d4b006fe8c94b1e2428d24e2bc6aa15907f3e376c77d2fa04cd72ff578ccd4eb7bf372cecef31bdb35c150db783c22ad7dda8ef6bc1d85c0f3f247ffced29bd3fab98e89a1f9144f464e793f747efc43fc42e7d059d636701b67d9031cebcd21dee77dbc3ce62639657715450e7bb01042856c5bf12819831d42694cfc7686f448ea19493423997dc8c84a8814834ab22ba3348824f7c20a6ba72fd2f7aca5b147897d6e2804274cab865f6e25483fc783eecc2659c84048941e89836363bd027edd754a8cf20364b38492647a3c44d409ff454d549abf4c1b6310578a3fc4f73466b4606403ea7e7c652aa229431445aa1f0b6e9589c7973426b517f68620f0683c838b4e3812a217b734783120176f04eda149b7b78afe5be984af5118ddbc174d874303aae344308d92211b6f3565cd326edc108bb0fcee4dbbe5877aed4e3c401190fa6408af9497a995c1f4e2dfe2fb1c94fe87b91dfd06fd",
+          "op": "encrypt",
+          "party": "initiator",
+          "plaintext_hex": "6d657373616765206131",
+          "rng_hex": "",
+          "state_digest_hex": "b0a7c220c50bf9d18444abb9c7cb300f64dd55795455f56ecc64cd5fc38e81db"
+        },
+        {
+          "id": "a2",
+          "message_hex": "0100000000000000010ffe35642fc5977a604ec639edfc68a7151057a6cf71a94b2fb84c6de613dd3653da118098a100cc10113b6fb4329ec6f4cead6bcfb61c8962080d7101a82d1026921098135218bcca957e192a2b80a097dabcc0bb56bf152ea8c02feb1509e35a70d508695338b1ac3186b9ba4f50f586a49b63ef313e91537c694cc1dc2706aaa24f72309267937d01748821fb9556c523e0111d78b256920616567a2ee370a1b6a18ecbe1afd9e35fb25ac5768505141bbcb924b796da1ae162c6cd9a4442421a9f6b38e82b8db1730ae7fbbebc23221e219ea0a88fa7c65b483b4e4ed989cd886358f49f22353726d1c77e402bb11841567755f0879afc975bafc06715f63d2cc22d95044e40cb43f2448675277d59038e8786189b43aaa8e34a2f9bbc056a25f8e00a51abb7e836b8ea423479519033b6a05cf75865e26392f671fb421afb28844aa9acf9c22536e18944549261302cb117be706c1b590420c8927333c927ebcc96e22820ed55abe0e60cea53513e588cdbb3a1736270ec8a6bdbb46ad31725ffcaccae40986cc36c1c79460ea6925f18a637bcbdd80362d02171ba8340bfdb7ecb940abadab447971a2728bcd2a67a43a45820f9bb6ef16bf73525da1161d8781e3afc90ba538a4ca951280b9c231276f153024e12064a2121701ccecbe239b708ce9bb4b72d068b83e14d0232654e098ed926690cd1b768a15ef22493e806d0dd35c80f2a3722ea0c78d41e76b3553959bcbfd3a0eed80cb69b53cf2a30dbba947f40559eb25ea9850c3772cf7a6b86bb8141f5bc82bfa9387c86475c969048ab6d6ae012ffe1cdaa04ba2f62af5527892951014344afec052939f862a67346d4c46b7f514159e3b62e7561ff8c2cc9357079f90480dc85879821004b092e0cb6faf3bfa761c54c0c1639c69131956ae7930a8d1b8ea279c0dda88299972cd3c93794f98bb7e1724ee435884a65b4c89fa64c63fd5a3dc771bb1db2ac8dc520d92c8d015c0c8315b13c4b9b0b739a5f064e4ba7b235a752eaf53f02f5af37b2841645608d2240392803da64342f859a1f81080e146248eb4d28b26b9c571812c5b7cbe4aea8189a835caa478a7113408173f7c1ef9795bf8461b0f8156485b8419a4a55708eda001efd18bb378782cc4726f76375dfc5a4c0269290466a4bc171e4f50dee2857ea7430227263e9819a13099759c51ca25983606a4a81182465092783f26d33f0aeee855505cc4f28569fcc59b3a2185a4af33395705b21766f5ef5a07386943ca7b76b23163f750302b461b57a00a1732b8de2279a6c0fec577257d0295fe112a2f12b3f640e87971a40a344072bb33b0600b4207547fc0a23e6a06995c79402a18640c117e368d273820395cc7ba93aa9444ec3d32a4397598058026b2c1b356b89dfe8480a8916ab491e2232c2f1144fc4489606db0413f4c16d3699b2b9033df118aa08ae923136e02499d5f03679624f74f940fb159224eb2290d6ab12a7abae1916aa8299ee029fcf589da0f881f38892a6997181364882c66dab4c13dfd49370b8501bd5ac22b31f08e88481178794b45f4f258e66742f9d74ce16ab61036bb90b33355be26230dc1555099ad8438cb17414ffa73a67f6c296437d3333ad42923523bcbf731b343d119650067bc2c79da80a1ed36c5744663de68d92da29b8ff3841600cc118facd3e664172397a647501fbe97e7b1bc4c9efc31629febfb3b984329ddbbc16c142afb86660685713ae662b2548a546879e58600999b7241b257a9c617f75f79a82a037ab1e6b2eab86253e69d1dbe54176f5cafd290e4767440b6dfd940b11fb0e3fe087f4442d552e6f9fc89fa83073329520a897860ddbcff32457e511c86ed9f9528092fd4f8b75bc86c3bb64ffd060110f78922e0a54115f37f7b555b10df81191a4977b6ce0611466bf8febbfef3034eada9771674fe48bfe56794c168a84e8cd5a63085c1f53c719481384b14e7d508feb2be1497a07f662e47321f62ae14d7a596cbcbf8251270e70a4ec3f0fa8037d5be27d6320c9bd5a66495568fb424f60e03c2acbe9d1c814280984858c8e1c9da4e4fd2cca8f57eefe85eadef8925e203aeb735e4ce3291d55f57a063bcaa39ce6594b0584ad2d461fb598908dbf68813f6d1cd9bcc5e25939f180e45acc268b9573155d6b37083e0f67417b2eb48cc18d8ce2ac803281459fba7544f763c11aed2a0526ab875a92965f27be6b8c18e482b28aeb9f1f99e736d6e7c206e3a6fe7f1cf6c42640054752faa2d1c9f828116e5bf5f59393a46c22c742a155dedf206b616006380f6e56fbe1c325700385d95d00c1c51ec3643a1af4a71dd88444447d719574e5cd9d8752067d856ab1159f0501f0bc077c5c50b4edc74cf48fe08c9a370bb2c94be3f073ca9947dffed713ab7421e9b8646a9791fd2e4ec5edfe015280e4afe54440e81672bdcaa729b1b39282b7bbd0d4026476a3f8b8ba2d25784b4232559419a93726d536e7bee0aab72150c6a36d443541fe9ee98b58cba7a5d10c1e35b53b7f508104c02ebe07a535178395f1eeaa53531236e5bebfcb12ca22d81dc2874cfcd6ab917fa60b3701d2d04d02f67ad61448d5feda891ace154c28729f566ef3c8e94026b64b91cfcb6e1881a1b2e84e73ec33380a2bfe03ae17fff4baec43cab109734465a78962ec29c5b1a1cef936e75f40638e1afe53e59f2a4930c7a7e1edecc01d20c1bc510404d644d7684adaf70bca4bfda5b50a8df3fdcab84f791e0b50baef288e5655cd5e13d1f62b87bda80151b7c4fe58be13a37968ce68c0c8a3a8a542765c4ba9a12c8eb269f5ae9c5f07d4b006fe8c94b1e2428d24e2bc6aa15907f3e376c77d2fa04cd72ff578ccd4eb7bf372cecef31bdb35c150db783c22ad7dda8ef6bc1d85c0f3f247ffced29bd3fab98e89a1f9144f464e793f747efc43fc42e7d059d636701b67d9031cebcd21dee77dbc3ce62639657715450e7bb01042856c5bf12819831d42694cfc7686f448ea19493423997dc8c84a8814834ab22ba3348824f7c20a6ba72fd2f7aca5b147897d6e2804274cab865f6e25483fc783eecc2659c84048941e89836363bd027edd754a8cf20364b38492647a3c44d409ff454d549abf4c1b6310578a3fc4f73466b4606403ea7e7c652aa229431445aa1f0b6e9589c7973426b517f68620f0683c838b4e3812a217b734783120176f04eda149b7b78afe5be984af5118ddbc174d874303aae344308d92211b6f3565cd326edc108bb0fcee4dbbe5877aed4e3c0e78a04814e5eb979cf82206d4f4a72818b81ff1c6167ca5d986",
+          "op": "encrypt",
+          "party": "initiator",
+          "plaintext_hex": "6d657373616765206132",
+          "rng_hex": "",
+          "state_digest_hex": "aa88ce30780f21d72f479f215d919eaaee9951bdaf0ec8a84bac39290deca883"
+        },
+        {
+          "message": "a1",
+          "op": "decrypt",
+          "party": "responder",
+          "plaintext_hex": "6d657373616765206131",
+          "rng_hex": "353d60db0551402a1d089a3af92f07893f4ccc54021fe7b21f33138706b82439",
+          "state_digest_hex": "60ff81c88e42016cd2dd4956f5d94294713af9e27819dfd55a94c19b94c0b59a"
+        },
+        {
+          "error": "unsupported_version",
+          "message": "a2",
+          "op": "decrypt",
+          "party": "responder",
+          "rng_hex": "",
+          "state_digest_hex": "60ff81c88e42016cd2dd4956f5d94294713af9e27819dfd55a94c19b94c0b59a",
+          "tamper": {
+            "offset": 0,
+            "xor_hex": "03"
+          }
+        },
+        {
+          "error": "decryption_failed",
+          "message": "a2",
+          "op": "decrypt",
+          "party": "responder",
+          "rng_hex": "",
+          "state_digest_hex": "60ff81c88e42016cd2dd4956f5d94294713af9e27819dfd55a94c19b94c0b59a",
+          "tamper": {
+            "offset": 4,
+            "xor_hex": "01"
+          }
+        },
+        {
+          "error": "decryption_failed",
+          "message": "a2",
+          "op": "decrypt",
+          "party": "responder",
+          "rng_hex": "",
+          "state_digest_hex": "60ff81c88e42016cd2dd4956f5d94294713af9e27819dfd55a94c19b94c0b59a",
+          "tamper": {
+            "offset": 8,
+            "xor_hex": "02"
+          }
+        },
+        {
+          "error": "decryption_failed",
+          "message": "a2",
+          "op": "decrypt",
+          "party": "responder",
+          "rng_hex": "",
+          "state_digest_hex": "60ff81c88e42016cd2dd4956f5d94294713af9e27819dfd55a94c19b94c0b59a",
+          "tamper": {
+            "offset": 9,
+            "xor_hex": "01"
+          }
+        },
+        {
+          "error": "decryption_failed",
+          "message": "a2",
+          "op": "decrypt",
+          "party": "responder",
+          "rng_hex": "",
+          "state_digest_hex": "60ff81c88e42016cd2dd4956f5d94294713af9e27819dfd55a94c19b94c0b59a",
+          "tamper": {
+            "offset": 1225,
+            "xor_hex": "01"
+          }
+        },
+        {
+          "error": "decryption_failed",
+          "message": "a2",
+          "op": "decrypt",
+          "party": "responder",
+          "rng_hex": "",
+          "state_digest_hex": "60ff81c88e42016cd2dd4956f5d94294713af9e27819dfd55a94c19b94c0b59a",
+          "tamper": {
+            "offset": 2370,
+            "xor_hex": "01"
+          }
+        },
+        {
+          "error": "short_message",
+          "message": "a2",
+          "op": "decrypt",
+          "party": "responder",
+          "rng_hex": "",
+          "state_digest_hex": "60ff81c88e42016cd2dd4956f5d94294713af9e27819dfd55a94c19b94c0b59a",
+          "truncate": 2360
+        },
+        {
+          "error": "invalid_public_key",
+          "message": "a2",
+          "op": "decrypt",
+          "party": "responder",
+          "rng_hex": "",
+          "state_digest_hex": "60ff81c88e42016cd2dd4956f5d94294713af9e27819dfd55a94c19b94c0b59a",
+          "tamper": {
+            "offset": 41,
+            "xor_hex": "ac05"
+          }
+        },
+        {
+          "message": "a2",
+          "op": "decrypt",
+          "party": "responder",
+          "plaintext_hex": "6d657373616765206132",
+          "rng_hex": "",
+          "state_digest_hex": "c91d04febb1030f2b38b8273b518a399c2cf4304d70d3d067dda31f8155b2ef2"
+        },
+        {
+          "id": "b1",
+          "message_hex": "010000000000000000bced960a35faf122490de6e423639fd79a85f892a0cacfa9a0be985612dd0c5adff785d82275d596701cf7a54a39879e4a5820590741c69c82ab6ac9d01fc3bab02057a4eafca1d112487c1274d604465a26be3b82ba4835883c8085fe1a5b01d63fee69c6113920c0704c072615418a36b339cf7db03a228b7e5e435e4a01204d47a73f50afb2e16b9135983c9a5cafa293aff83d923ca116099c04f2505a62b8d14886c68a6b62626142093a2e53ae21731e14ba28dbf492a1c28d6c59602f25b737691b971ca693eb11c7fa7891e70b1d90cee3c01b855444c7427e8509afc755b239da56ac47c6253c602af467a7e1246529404de22b471b15f57ab25f246fa4185e3566a622ec15174c4326b5cec12ba75fcc6867592c97b0428a82c6076267701418e867c8a4bb899a28255992371a1398d4c7459ada0aed129a3a5b23ed3a37c90526c054c52cf87eaea16a592b0740eabcef463936bb0c81b89f8bf90a0466ae1fd6ac92d479b6e04a21624fe8c1021428427df49f98c1152af2190851385df237fb98537b2646aeb8477896ae45424877a710f4a264176463b4839fdebb59f1e03a5762ac13637a0014c58d48cf425552ab3c0286f12e0ca7a9a96534cf52cef384c068909a5b847ce602b6039c6e968ac4bf6785c6c85d562b3629f44861b92880b637ffda53bab82a8bc184784c5842646f64d0c6e8dc2004675a736021c0a252ba5b80e0c1b263eb34a48167f13789ad85367b353b11707c1e884c3333640864728774b7c4a2cc8b9948d6acb50efa76a66b8675a43cf0d347b9c22ddf29c149e265cdb550c93c593085c4c8922ede038ca6a1454e7b093902a49fba925c8560dad70c53b8b0e4b52797361a546480fe3b1cd807703e5852ee4430c4f30a3c358c1ea17294fc9c45d2b38307022109b2a39c0ed4d19a0e4ac727e064e6b1b5d3b62e15704f013321fc14b069ec2667c3c6d33935e494259a92cddaf1873eea194c46a116e058402984ca90c4cb839f7d6c9917208baf684d35348ff54c3daba4c60088906b1027fffa9cb3c6b60f023944e259fec0940deb0fbfb2c2463c6ec06c9ac2789683507eff78c69238819298bffbd660368bcb70db8dc1f578c79b44d22143ac43c6b9661788937538bb99eacc4a3495bd170905e596894d00bb22153397a205144046984988cbe27eea42327a160651fc4a1abab7f2074d0953c2e1862166f0072eba00b3495ec98b4a7f775aaee81d49491bbddb876e493bab312132e539f2ebacfa58087f9259adbc6bb576a89284cb939b5f79540a8d40a70f2c56dc9960216c3d55d8462e195fb90138c436ceba3b0db2190ee563b98446089e3726be8b10bc7c35d6c621b0f115aa83cc4d319c286c7de291649ad5a2f395a7e49b0e983833d1b81cf674962403c556bc7df1c19212089edc48273bc8508af326dc7534ca21174845632d91582959be69a5b4b8e90da4d03ad3faa46dd55e38fb17d32b688bfa35587578c5d6bd1ea55bacf890d3fccc00cd8c7517553459b346e744efd761cda509e0f4cf5fdbb0adf5a42929ae99f46807e30d98677361112dd68b88cecc971d7aca0bba7d8fc3004d174060332a848978a6ba614ca93865787cb5f74e2845397de815378a0e59b22bb4a7845b6c69a6b337541bb31e3f75fa774b441a40ba017d5944e84acdf2afef646cbb7dea934ccca27286b36c6e9811949117087518810bc90f4549257c56d9e0e642cc7b17769618dbfbeac3d715b4b3a135c1afe1fa2fb2a710082a6fbafff442ca47938b89b2a10e62bfeb8b05bd4daf40f14bfd267675ba03ec890e82cb1a4fa939710943f65aa066a79c90f8d8ba667d1933de3757cbb47058a3436e52202d3f1a10ea6db2ce8127c11b06837e243b10a70d01f6d0d542b2190d3ecd0c343fa4040630076d53c5cafc508fc71f9e4e38bf9eeb4ea4d2754a1285fe73daef0231093e79c4071b99e3d1ee9d0c9e5a9c9f8289dc2b262acbd172a9600cac31d19021d967c6c85c0299ad55c89ed34519c3c31a7aab1adb21d2b970b41802668927c117800d4552ccd6d59e0fe75d62b616bef5dbe3c1bd4b14514ac114fbcf4f264182205a9c0ddbc0c1919ed5a93ea73a9c27df76c86531dfa0fc15b6ee57299bcee107e7d3107324b70a8f0785b1995a4e61fed3072aee875d4e365dda81462498b7c5a33b6a6d1577dd312cee0f54cbf5708a7f5ee901d7aeacc0a2cc61a1f75641b84f599da3b9d2ebdb6fe3d71dc1e0069a64fe19b9eee3b30cf1a049fbfde7170c9980b5eb879170fb9b222e402b6fbd6475adaf176e1fdf5b04c3c9da7080af661c298cb8c85100ef340443ec81dcd7172176ba31ac610e3e420e5e0bb858e361d9cbd5bf63600e0054267d857da76d60b56aea64c275faf535fa00d9b3f791fe627da1cea7c4544be58727b6b6ef8910957d1e73174fac983a7aba0a8ffe806571abe4781e3bcf7a7a14a82433dfa3942c7cea7a434bd74cac375bc88530844ef097952bdc42db09eda5aed2fa2c0f5c41519b977e2d5947ba613a466193d133100694e525656fd531d7cfc05255fd3b0ec295a1407da293a42e957376afdda4863e907a0d7c0540755763a2428f181b5b105aa40632cad2b71b312f2104c96158fe540f2767300547c07c4c54b651e2ce219c287f8cdfe2fa3bf1ef14d04e6521fdf2fd1bc17585e37a263e5cbac0cc46377c102b186c83080e0baf05d05c176682230c1a6aa48fbc609f88b1e1d8ea5149bd1853815231faf147c9b210c7aa87e907a34e1f17c075bd8640e54c735a323d675a88cfa7b891cfa2712c21495d0456f3278a9ac389a2e0dd744899432d262272e441717df690aeff154fe8ffeb40bba8141650e877440bf53168c806f4f513d6cd460a2b0fbdff7843e6a237572501112fdf6e08cc66d632a48d509249eb920baddfc3420696483a6ae386a73ea5d60ff1c9ea47b24b65c2d0611498a19c57bd932a2b450a329d010607156bed270b00b132135120d46ab4de4895a1c441228f5e00f041183d3afa20820ae2871a9dc10051a66777c02903e187e924bf77300862eb17b3cd873e0fe2d3181e74aab9a952cc5a09e20b2b1294f7205898e8e332120238d56ad0cd4def8e914e91cba6193b9661359a8d801ff229bfdbdc5e1f2a34e076e2cbf2fe0a4191a1d6dd5bff60aff748dff25ee83f47d24f7fed447889d783956ef6dcc52e489033f74cae78ce63e35888f395fdc12056f33c177c27195ddae3c51899db14d14d2a2783d1aa4cd4847ce516e028b1387784dc47def7ecbf9e1061faf07522a20d",
+          "op": "encrypt",
+          "party": "responder",
+          "plaintext_hex": "6d657373616765206231",
+          "rng_hex": "",
+          "state_digest_hex": "84b362754a20ad9dd8c8e8f9b5f96c278d697980fa1362824ffaf34cef6ae926"
+        },
+        {
+          "error": "unsupported_version",
+          "message": "b1",
+          "op": "decrypt",
+          "party": "initiator",
+          "rng_hex": "",
+          "state_digest_hex": "aa88ce30780f21d72f479f215d919eaaee9951bdaf0ec8a84bac39290deca883",
+          "tamper": {
+            "offset": 0,
+            "xor_hex": "03"
+          }
+        },
+        {
+          "error": "decryption_failed",
+          "message": "b1",
+          "op": "decrypt",
+          "party": "initiator",
+          "rng_hex": "",
+          "state_digest_hex": "aa88ce30780f21d72f479f215d919eaaee9951bdaf0ec8a84bac39290deca883",
+          "tamper": {
+            "offset": 4,
+            "xor_hex": "01"
+          }
+        },
+        {
+          "error": "decryption_failed",
+          "message": "b1",
+          "op": "decrypt",
+          "party": "initiator",
+          "rng_hex": "",
+          "state_digest_hex": "aa88ce30780f21d72f479f215d919eaaee9951bdaf0ec8a84bac39290deca883",
+          "tamper": {
+            "offset": 8,
+            "xor_hex": "02"
+          }
+        },
+        {
+          "error": "decryption_failed",
+          "message": "b1",
+          "op": "decrypt",
+          "party": "initiator",
+          "rng_hex": "",
+          "state_digest_hex": "aa88ce30780f21d72f479f215d919eaaee9951bdaf0ec8a84bac39290deca883",
+          "tamper": {
+            "offset": 9,
+            "xor_hex": "01"
+          }
+        },
+        {
+          "error": "decryption_failed",
+          "message": "b1",
+          "op": "decrypt",
+          "party": "initiator",
+          "rng_hex": "",
+          "state_digest_hex": "aa88ce30780f21d72f479f215d919eaaee9951bdaf0ec8a84bac39290deca883",
+          "tamper": {
+            "offset": 1225,
+            "xor_hex": "01"
+          }
+        },
+        {
+          "error": "decryption_failed",
+          "message": "b1",
+          "op": "decrypt",
+          "party": "initiator",
+          "rng_hex": "",
+          "state_digest_hex": "aa88ce30780f21d72f479f215d919eaaee9951bdaf0ec8a84bac39290deca883",
+          "tamper": {
+            "offset": 2370,
+            "xor_hex": "01"
+          }
+        },
+        {
+          "error": "short_message",
+          "message": "b1",
+          "op": "decrypt",
+          "party": "initiator",
+          "rng_hex": "",
+          "state_digest_hex": "aa88ce30780f21d72f479f215d919eaaee9951bdaf0ec8a84bac39290deca883",
+          "truncate": 2360
+        },
+        {
+          "error": "invalid_public_key",
+          "message": "b1",
+          "op": "decrypt",
+          "party": "initiator",
+          "rng_hex": "",
+          "state_digest_hex": "aa88ce30780f21d72f479f215d919eaaee9951bdaf0ec8a84bac39290deca883",
+          "tamper": {
+            "offset": 41,
+            "xor_hex": "2008"
+          }
+        },
+        {
+          "message": "b1",
+          "op": "decrypt",
+          "party": "initiator",
+          "plaintext_hex": "6d657373616765206231",
+          "rng_hex": "399199065c70b79ef360e430d9ab81c89040ec442a5a822838168d9f8cfb7435",
+          "state_digest_hex": "87153ce4a821b3ebcfbc78cb6c7779458303d4e314e12504f6c79d154e58af78"
+        }
+      ],
+      "header_encryption": false,
+      "kem_name": "MLKEM768-X25519",
+      "max_skip": 1000,
+      "max_skipped_age": 10,
+      "max_skipped_total": 2000,
+      "name": "tamper/MLKEM768-X25519/plain",
+      "responder_public_key_hex": "debb8cd89c2c9e92253e39438e0bde7f23f2900577a423832dfee26b15f43a61a72a66a52641699c0d53c6a6ba228601489dbf8122e985cdfd1334e21c46aa03b4e1351a1372615e120ac0e089e970ca1399ae80e02c843506b047881e0b3f12f905a8d77f8a7cb7af3207a82a077ff32a9e227409ac965eb465102485fdb36f162527e9a520fed239d83466967ac8f594412fda66b64ab3e070baa8870fbb58215776058c0aaf11389c1b9b23e7bb1b9dd40565a057e8b1614d157285d56ccf1a4a804380f1fa264e6886e8b95189a9b7e5d34fd5b90bba316db78605c7c01d813507ef5645fb3a0b256063ece5a30da68e2c9771d04b05a6d28fd09516cb4bc13e2c3a7273b197e43f8ff09fac6368494923d1bb7d8b08713a173cd0b00194a51d8a175b029ab5bf78a1fe545a3aec303277280fab75244caa72b8c1b99a0cd481157437279ee3c7e983b1bab8c7b65acd5f8bbcad46b3550847b9b75473965c0e56cf08c1971c31272737844c0cc3ae573d0c2b8e68c9a4ee01c1ade24de75a39b1d966d8a435ae641f14d41cab291c0499c98649af9ed0c08b3439385bce8e33a1cce4ac95fa3e2fd1415da39a50a7874a836ca4d75ac04cc1362b6491cb97680b8b27213745366e2457b22a5734abc4a4261c0317c69ce8d75cfce17dc5eb4bf2a84ddad590cf20404c633c8180acb37039b83ba1bb32af3e91a2ea3c1ac08281f7e35a34470091e4146d2b564e18457b938efb3c10fe6c5a6fb7b4aa859bf95597b5c89c6651917404c1dcc42ce7b2a6cf080a06216b916333f3ec858f27a22df1c5a819b455a200ac050ec607b238ac69a69551bda335b9f239ed150e0a6b6069c5a5e572a66f45a1b3f4c4769cb9fc28629be98674b758aec23ace012135252e5e7b3464e233f2757c6bbc9626365c6943354614b5fff77e3b524059d3511bd8412632139e080dd4816d5bac975805539ac3195ea44cc3dc0bcb2550f2ca101ad60669d2b2e236c10b4c0be364411410a249b2aeabab040222a0bb2325a0c5cbe1e8843e3989cd02a14ea6102fe176f084487fe2943a2815ac1cc44dabb6daa72da3cb1fd9824181042621441fc742a0b5129b3a857e5101b692430bffa228d999813a06b5c1a561967371fd49c15f1402a91214a06745a5204528b51d97d7931b116bcc819b3309b10955bf4d368565d45de44219ccc3c60232338a9ccdd090cb69a5b541d930b11ca607b42d862043f51a900f7acfacd3953582228bf992727717ca3baf4a1c8b27ab240e49a1efe19854c2b54262c51c0a6f851a213c944df2fb575bf32c2c312c7317563a836154b32d5ce8adc1519bf80abb4352412c8a69c168b09efb1a9adcb4f3ec30f5b5c0fb76b0df52106cd5c3ac06b9b71c3e66b7ac3447b8d2166062029bfcfc85ccea5350c945e6d872a9450f0a3a6b177083e64a0d46e73b5fea026c261d9d26066bf69fe06b617141acf7836a72696ba30981037770d1a04c43d123da349736760c5c57a0c3c66f97c843a51b44af17a3e701aa3e77bfe96935f2f7a63c78a3ca210851062cd0d8a50216b3e78c1b26aa5c7d939b62c05bdccc5752a344c193468a60a5e9b8bb1f23bbd42c0798dc52c1169e18b68c1c6b2f81a6ae1962bc5cbc2b29b62305b64d37885b0118af08da9a609e37e87d98993cbf500f6d7324a61189922d0978ee1082fb5ed2e990",
+      "responder_seed_hex": "c184e19011df8ec9921591d46da19be229a17ff08a6f124e76f2dcf9f6d799417a8e2b11e944f21510f706e64bc3d25e9445b00854f00f81ab0c9559052842fa9775df6245e5f2a8b25d12d2884a7093ea86a15582cd70394e048aa606d26d87",
+      "shared_secret_hex": "ede53ce4d7b5f7dccf0830c22f34ef027864f56f97398c30e8c878d2a9d8872f"
+    }
+  ]
+}
