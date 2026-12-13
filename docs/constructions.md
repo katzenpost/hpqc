@@ -169,4 +169,5 @@ sending chain. Each message has its own key from a symmetric chain, and the
 keys of skipped messages are kept within configurable limits, so messages
 may arrive out of order or not at all. Headers can be encrypted too. A
 message adds 2361 bytes to its plaintext with the default KEM. It has no Go
-implementation yet; its vectors are in `testvectors/kdr/`.
+implementation yet; its vectors are in `testvectors/kdr/`, and its design is
+in [kdr.md](kdr.md).
