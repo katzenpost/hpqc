@@ -107,8 +107,8 @@
 //! must be encrypted at rest: restoring an older copy reuses message keys,
 //! so always overwrite the previous one.
 //!
-//! The test vectors shared with other implementations are in
-//! `testvectors/kdr/` of the hpqc repository.
+//! The full design is `docs/kdr.md` of the hpqc repository, and the test
+//! vectors shared with other implementations are in its `testvectors/kdr/`.
 
 use alloc::collections::VecDeque;
 use alloc::sync::Arc;
