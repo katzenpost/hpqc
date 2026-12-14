@@ -1,0 +1,68 @@
+{
+  "format_version": 1,
+  "generator": "github.com/katzenpost/hpqc/testvectors/cmd/generate",
+  "primitive": "nike_registry",
+  "description": "Every NIKE in nike/schemes, in the order of schemes.All(), with its key sizes in bytes. Other implementations check that their registry has the same names and sizes.",
+  "vectors": [
+    {
+      "name": "x25519",
+      "public_key_size": 32,
+      "private_key_size": 32
+    },
+    {
+      "name": "x448",
+      "public_key_size": 56,
+      "private_key_size": 56
+    },
+    {
+      "name": "ctidh511",
+      "public_key_size": 64,
+      "private_key_size": 74
+    },
+    {
+      "name": "ctidh512",
+      "public_key_size": 64,
+      "private_key_size": 74
+    },
+    {
+      "name": "ctidh1024",
+      "public_key_size": 128,
+      "private_key_size": 130
+    },
+    {
+      "name": "ctidh2048",
+      "public_key_size": 256,
+      "private_key_size": 231
+    },
+    {
+      "name": "CTIDH512-X25519",
+      "public_key_size": 96,
+      "private_key_size": 106
+    },
+    {
+      "name": "CTIDH512-X448",
+      "public_key_size": 120,
+      "private_key_size": 130
+    },
+    {
+      "name": "CTIDH1024-X25519",
+      "public_key_size": 160,
+      "private_key_size": 162
+    },
+    {
+      "name": "X25519-CTIDH1024",
+      "public_key_size": 160,
+      "private_key_size": 162
+    },
+    {
+      "name": "CTIDH1024-X448",
+      "public_key_size": 184,
+      "private_key_size": 186
+    },
+    {
+      "name": "CTIDH2048-X448",
+      "public_key_size": 312,
+      "private_key_size": 287
+    }
+  ]
+}
