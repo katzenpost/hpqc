@@ -16,7 +16,9 @@ import (
 	"github.com/katzenpost/hpqc/rand"
 )
 
-var potentialSchemes = [...]nike.Scheme{
+// cgoSchemes are the C-backed schemes. They are appended after the pure-Go
+// ones so that All keeps a stable order.
+var cgoSchemes = [...]nike.Scheme{
 
 	// post quantum NIKE schemes
 	ctidh511.Scheme(),
@@ -52,11 +54,7 @@ var allSchemeNames map[string]nike.Scheme
 
 func init() {
 	allSchemeNames = make(map[string]nike.Scheme)
-	for _, scheme := range potentialSchemes {
-		if scheme != nil {
-			allSchemes = append(allSchemes, scheme)
-		}
-	}
+	allSchemes = append(allSchemes, cgoSchemes[:]...)
 	for _, scheme := range allSchemes {
 		allSchemeNames[strings.ToLower(scheme.Name())] = scheme
 	}

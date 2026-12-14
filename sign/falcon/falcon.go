@@ -8,8 +8,7 @@
 // signatures would complicate framing.
 //
 // The underlying C is PQClean's reference implementation, reached
-// through cgo on every platform katzenpost/falcon supports (Linux,
-// macOS, Windows MINGW64 and UCRT64).
+// through cgo.
 package falcon
 
 import (

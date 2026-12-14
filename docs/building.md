@@ -12,8 +12,8 @@ go build ./...
 go test ./...
 ```
 
-CI runs the tests on Linux, macOS and Windows (MSYS2), and cross-compiles for
-other architectures.
+CI runs the tests on Linux and macOS, and cross-compiles for other
+architectures. Windows is not supported.
 
 ## Python
 

@@ -73,6 +73,9 @@ the API still changes: [BREAKING_CHANGES.md](BREAKING_CHANGES.md) lists each
 break. Interoperability between the ports rests on the shared vectors in
 [testvectors/](testvectors/).
 
+Supported platforms are Linux, FreeBSD and the other BSDs, and macOS.
+Windows is not supported.
+
 ## Testing and contributing
 
 [docs/building.md](docs/building.md) gives the test commands for each
