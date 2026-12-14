@@ -20,6 +20,7 @@ package combiner
 
 import (
 	"errors"
+	"fmt"
 
 	"golang.org/x/crypto/blake2b"
 
@@ -44,6 +45,7 @@ var (
 var _ kem.PrivateKey = (*PrivateKey)(nil)
 var _ kem.PublicKey = (*PublicKey)(nil)
 var _ kem.Scheme = (*Scheme)(nil)
+var _ kem.DeterministicEncapsulator = (*Scheme)(nil)
 
 // PublicKey is the public key of a combined KEM.
 type PublicKey struct {
@@ -253,12 +255,12 @@ func (sch *Scheme) GenerateKeyPair() (kem.PublicKey, kem.PrivateKey, error) {
 	}
 
 	return &PublicKey{
-			scheme: sch,
-			keys:   pubKeys,
-		}, &PrivateKey{
-			scheme: sch,
-			keys:   privKeys,
-		}, nil
+		scheme: sch,
+		keys:   pubKeys,
+	}, &PrivateKey{
+		scheme: sch,
+		keys:   privKeys,
+	}, nil
 }
 
 // DeriveKeyPair uses a seed value to deterministically generate a key pair.
@@ -279,16 +281,76 @@ func (sch *Scheme) DeriveKeyPair(seed []byte) (kem.PublicKey, kem.PrivateKey) {
 	}
 
 	return &PublicKey{
-			scheme: sch,
-			keys:   pubKeys,
-		}, &PrivateKey{
-			scheme: sch,
-			keys:   privKeys,
-		}
+		scheme: sch,
+		keys:   pubKeys,
+	}, &PrivateKey{
+		scheme: sch,
+		keys:   privKeys,
+	}
 }
 
 // Encapsulate creates a shared secret and ciphertext given a public key.
 func (sch *Scheme) Encapsulate(pk kem.PublicKey) (ct, ss []byte, err error) {
+	return sch.encapsulateWith(pk, func(i int, subPk kem.PublicKey) ([]byte, []byte, error) {
+		return sch.schemes[i].Encapsulate(subPk)
+	})
+}
+
+// EncapsulationSeedSize returns the seed length EncapsulateDeterministically
+// takes: the sum of the sub-schemes' encapsulation seed sizes. It returns
+// the unsupported sentinel 0 if any sub-scheme lacks deterministic
+// encapsulation, that is, does not implement kem.DeterministicEncapsulator
+// or itself reports 0 (a nested combiner with such a leg). In that case
+// EncapsulateDeterministically fails naming that sub-scheme.
+func (sch *Scheme) EncapsulationSeedSize() int {
+	sum := 0
+	for _, s := range sch.schemes {
+		d, ok := s.(kem.DeterministicEncapsulator)
+		if !ok || d.EncapsulationSeedSize() == 0 {
+			return 0
+		}
+		sum += d.EncapsulationSeedSize()
+	}
+	return sum
+}
+
+// EncapsulateDeterministically is Encapsulate with each sub-scheme's
+// encapsulation driven by its slice of seed instead of the system RNG. The
+// seed is split in sub-scheme order, each taking its EncapsulationSeedSize
+// bytes, exactly as DeriveKeyPair splits its seed. It fails with an error
+// wrapping kem.ErrNoDeterministicEncapsulation if any sub-scheme lacks
+// deterministic encapsulation, and with kem.ErrSeedSize on a seed of the
+// wrong length.
+func (sch *Scheme) EncapsulateDeterministically(pk kem.PublicKey, seed []byte) (ct, ss []byte, err error) {
+	subs := make([]kem.DeterministicEncapsulator, len(sch.schemes))
+	for i, s := range sch.schemes {
+		d, ok := s.(kem.DeterministicEncapsulator)
+		if !ok || d.EncapsulationSeedSize() == 0 {
+			return nil, nil, fmt.Errorf("combiner %s: sub-scheme %s: %w",
+				sch.name, s.Name(), kem.ErrNoDeterministicEncapsulation)
+		}
+		subs[i] = d
+	}
+	if len(seed) != sch.EncapsulationSeedSize() {
+		return nil, nil, fmt.Errorf("combiner %s: %w: len(seed) %d != %d",
+			sch.name, kem.ErrSeedSize, len(seed), sch.EncapsulationSeedSize())
+	}
+
+	offsets := make([]int, len(subs)+1)
+	for i, d := range subs {
+		offsets[i+1] = offsets[i] + d.EncapsulationSeedSize()
+	}
+	return sch.encapsulateWith(pk, func(i int, subPk kem.PublicKey) ([]byte, []byte, error) {
+		return subs[i].EncapsulateDeterministically(subPk, seed[offsets[i]:offsets[i+1]])
+	})
+}
+
+// encapsulateWith runs encaps on every sub-scheme's public key in order and
+// combines the results: ciphertexts concatenated, shared secrets through
+// SplitPRF. Encapsulate and EncapsulateDeterministically differ only in the
+// encaps they supply.
+func (sch *Scheme) encapsulateWith(pk kem.PublicKey,
+	encaps func(i int, subPk kem.PublicKey) (ct, ss []byte, err error)) (ct, ss []byte, err error) {
 	pub, ok := pk.(*PublicKey)
 	if !ok {
 		return nil, nil, kem.ErrTypeMismatch
@@ -309,8 +371,8 @@ func (sch *Scheme) Encapsulate(pk kem.PublicKey) (ct, ss []byte, err error) {
 	}()
 	ciphertextBlob := make([]byte, 0, sch.CiphertextSize())
 
-	for i, s := range sch.schemes {
-		cct, secret, encErr := s.Encapsulate(pub.keys[i])
+	for i := range sch.schemes {
+		cct, secret, encErr := encaps(i, pub.keys[i])
 		if encErr != nil {
 			return nil, nil, encErr
 		}

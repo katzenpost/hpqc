@@ -1,7 +1,12 @@
 // SPDX-FileCopyrightText: © 2023 David Stainton
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// This package provide the Streamlined NTRU Prime KEM.
+// Package sntrup provides round-1 Streamlined NTRU Prime, sntrup4591761.
+//
+// Deprecated: sntrup4591761 predates the standardized construction and has
+// no implicit rejection. Use kem/sntrup761 (registered as "sntrup761" and
+// "sntrup761-X448"); the two are not wire compatible. This package stays
+// for existing deployments and will be removed in a future release.
 package sntrup
 
 import (

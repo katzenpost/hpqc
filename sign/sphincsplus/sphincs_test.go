@@ -1,5 +1,3 @@
-//go:build !windows
-
 // SPDX-FileCopyrightText: (c) 2022-2024 David Stainton
 // SPDX-License-Identifier: AGPL-3.0-only
 

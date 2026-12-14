@@ -10,7 +10,7 @@ hpqc/
 │   ├── nike.go              #   Scheme, PublicKey, PrivateKey interfaces
 │   ├── x25519/, x448/
 │   ├── ctidh/               #   CTIDH 511, 512, 1024, 2048 (cgo)
-│   ├── hybrid/              #   two-NIKE hybrids: X25519-CTIDH1024, CTIDH1024-X448, ...
+│   ├── hybrid/              #   hybrids of two or more NIKEs: X25519-CTIDH1024, ...
 │   ├── diffiehellman/       #   classical MODP4096 DH, not registered
 │   ├── pem/                 #   PEM encoding of NIKE keys
 │   └── schemes/             #   ByName registry
@@ -19,7 +19,8 @@ hpqc/
 │   ├── mlkem768/            #   ML-KEM-768
 │   ├── mlkem/               #   ML-KEM-512 and -1024
 │   ├── hqc/                 #   HQC-128, -192, -256
-│   ├── sntrup/              #   sntrup4591761 (NTRU Prime)
+│   ├── sntrup761/           #   sntrup761 (Streamlined NTRU Prime)
+│   ├── sntrup/              #   sntrup4591761, round-1 NTRU Prime, deprecated
 │   ├── xwing/               #   X-Wing (ML-KEM-768 with X25519)
 │   ├── circlkem/            #   FrodoKEM, Classic McEliece, Kyber768 from circl
 │   ├── adapter/             #   NIKE to KEM adapter (hashed ElGamal)

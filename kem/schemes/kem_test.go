@@ -120,3 +120,55 @@ func TestMLKEM768X25519HQCSizes(t *testing.T) {
 	require.Equal(t, 1088+32+4433, s.CiphertextSize())
 	require.Equal(t, 32, s.SharedKeySize())
 }
+
+// The X448 multi-leg hybrids: sizes are the sum of the legs, in name order.
+func TestX448MultiLegSizes(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		legs   []string
+		shared int
+	}{
+		{"MLKEM768-X448-HQC", []string{"MLKEM768", "x448", "HQC-192"}, 32},
+		{"MLKEM1024-X448-HQC", []string{"MLKEM1024", "x448", "HQC-256"}, 32},
+		{"MLKEM768-X448-mceliece348864", []string{"MLKEM768", "x448", "mceliece348864"}, 32},
+		{"MLKEM1024-X448-mceliece348864", []string{"MLKEM1024", "x448", "mceliece348864"}, 32},
+		{"MLKEM1024-X448-CTIDH1024-mceliece348864", []string{"MLKEM1024", "x448", "ctidh1024", "mceliece348864"}, 32},
+	} {
+		s := ByName(c.name)
+		require.NotNil(t, s, c.name)
+		pk, ct := 0, 0
+		for _, l := range c.legs {
+			leg := ByName(l)
+			require.NotNil(t, leg, l)
+			pk += leg.PublicKeySize()
+			ct += leg.CiphertextSize()
+		}
+		require.Equal(t, pk, s.PublicKeySize(), c.name)
+		require.Equal(t, ct, s.CiphertextSize(), c.name)
+		require.Equal(t, c.shared, s.SharedKeySize(), c.name)
+	}
+}
+
+// sntrup761 and its hybrids; the hybrids are the sum of their legs.
+func TestSntrup761Sizes(t *testing.T) {
+	s := ByName("sntrup761")
+	require.NotNil(t, s)
+	require.Equal(t, 1158, s.PublicKeySize())
+	require.Equal(t, 1763, s.PrivateKeySize())
+	require.Equal(t, 1039, s.CiphertextSize())
+	require.Equal(t, 32, s.SharedKeySize())
+
+	x := ByName("sntrup761-X25519")
+	require.NotNil(t, x)
+	require.Equal(t, 32+1158, x.PublicKeySize())
+	require.Equal(t, 32+1039, x.CiphertextSize())
+
+	y := ByName("sntrup761-X448")
+	require.NotNil(t, y)
+	require.Equal(t, 56+1158, y.PublicKeySize())
+	require.Equal(t, 56+1039, y.CiphertextSize())
+
+	// The round-1 schemes stay registered for existing deployments.
+	require.NotNil(t, ByName("sntrup4591761"))
+	require.NotNil(t, ByName("sntrup4591761-X448"))
+}

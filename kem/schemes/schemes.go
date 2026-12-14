@@ -26,6 +26,7 @@ import (
 	"github.com/katzenpost/hpqc/kem/mlkem"
 	"github.com/katzenpost/hpqc/kem/mlkem768"
 	"github.com/katzenpost/hpqc/kem/sntrup"
+	"github.com/katzenpost/hpqc/kem/sntrup761"
 	"github.com/katzenpost/hpqc/kem/xwing"
 	"github.com/katzenpost/hpqc/nike/ctidh/ctidh1024"
 	"github.com/katzenpost/hpqc/nike/ctidh/ctidh2048"
@@ -47,7 +48,9 @@ func mustCombine(name string, schemes []kem.Scheme) kem.Scheme {
 	return s
 }
 
-var potentialSchemes = [...]kem.Scheme{
+// cgoSchemes are the C-backed schemes. They are appended after the pure-Go
+// ones so that All keeps a stable order.
+var cgoSchemes = [...]kem.Scheme{
 
 	// PQ KEMs
 
@@ -72,6 +75,17 @@ var potentialSchemes = [...]kem.Scheme{
 			adapter.FromNIKE(x448.Scheme(rand.Reader)),
 		},
 	),
+	// Four legs on four unrelated assumptions: module-LWE, curve discrete
+	// log, CSIDH isogenies and binary Goppa code decoding.
+	mustCombine(
+		"MLKEM1024-X448-CTIDH1024-mceliece348864",
+		[]kem.Scheme{
+			mlkem.Scheme1024(),
+			adapter.FromNIKE(x448.Scheme(rand.Reader)),
+			adapter.FromNIKE(ctidh1024.Scheme()),
+			circlkem.FromCircl(mceliece348864.Scheme()),
+		},
+	),
 }
 
 var allSchemes = []kem.Scheme{
@@ -90,6 +104,9 @@ var allSchemes = []kem.Scheme{
 	mlkem.Scheme512(),
 	mlkem768.Scheme(),
 	mlkem.Scheme1024(),
+	sntrup761.Scheme(),
+	// Deprecated: round-1 sntrup4591761, kept for existing deployments;
+	// use sntrup761.
 	sntrup.Scheme(),
 	hqc.Scheme128(),
 	hqc.Scheme192(),
@@ -158,6 +175,42 @@ var allSchemes = []kem.Scheme{
 			hqc.Scheme128(),
 		},
 	),
+
+	// X448 variants of the three-leg hybrids. The HQC leg matches the ML-KEM
+	// security category: HQC-192 with ML-KEM-768, HQC-256 with ML-KEM-1024.
+	// The McEliece leg is the smallest parameter set, mceliece348864.
+	mustCombine(
+		"MLKEM768-X448-HQC",
+		[]kem.Scheme{
+			mlkem768.Scheme(),
+			adapter.FromNIKE(x448.Scheme(rand.Reader)),
+			hqc.Scheme192(),
+		},
+	),
+	mustCombine(
+		"MLKEM1024-X448-HQC",
+		[]kem.Scheme{
+			mlkem.Scheme1024(),
+			adapter.FromNIKE(x448.Scheme(rand.Reader)),
+			hqc.Scheme256(),
+		},
+	),
+	mustCombine(
+		"MLKEM768-X448-mceliece348864",
+		[]kem.Scheme{
+			mlkem768.Scheme(),
+			adapter.FromNIKE(x448.Scheme(rand.Reader)),
+			circlkem.FromCircl(mceliece348864.Scheme()),
+		},
+	),
+	mustCombine(
+		"MLKEM1024-X448-mceliece348864",
+		[]kem.Scheme{
+			mlkem.Scheme1024(),
+			adapter.FromNIKE(x448.Scheme(rand.Reader)),
+			circlkem.FromCircl(mceliece348864.Scheme()),
+		},
+	),
 	mustCombine(
 		"HQC-192-X25519",
 		[]kem.Scheme{
@@ -199,6 +252,24 @@ var allSchemes = []kem.Scheme{
 			circlkem.FromCircl(frodo640shake.Scheme()),
 		},
 	),
+	// sntrup761 hybrids. These go through kem/combiner and are not
+	// OpenSSH's sntrup761x25519-sha512, which hashes the two secrets
+	// with SHA-512; they are not wire compatible with it.
+	mustCombine(
+		"sntrup761-X25519",
+		[]kem.Scheme{
+			adapter.FromNIKE(x25519.Scheme(rand.Reader)),
+			sntrup761.Scheme(),
+		},
+	),
+	mustCombine(
+		"sntrup761-X448",
+		[]kem.Scheme{
+			adapter.FromNIKE(x448.Scheme(rand.Reader)),
+			sntrup761.Scheme(),
+		},
+	),
+	// Deprecated: round-1 sntrup4591761; use sntrup761-X448.
 	mustCombine(
 		"sntrup4591761-X448",
 		[]kem.Scheme{
@@ -292,11 +363,7 @@ var allSchemeNames map[string]kem.Scheme
 
 func init() {
 	allSchemeNames = make(map[string]kem.Scheme)
-	for _, scheme := range potentialSchemes {
-		if scheme != nil {
-			allSchemes = append(allSchemes, scheme)
-		}
-	}
+	allSchemes = append(allSchemes, cgoSchemes[:]...)
 	for _, scheme := range allSchemes {
 		allSchemeNames[strings.ToLower(scheme.Name())] = scheme
 	}

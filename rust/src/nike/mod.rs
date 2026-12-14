@@ -1,7 +1,16 @@
 //! Non-interactive key exchange.
 
 #[cfg(feature = "ctidh")]
+#[macro_use]
+mod ctidh;
+#[cfg(feature = "ctidh")]
 pub mod ctidh1024;
+#[cfg(feature = "ctidh2048")]
+pub mod ctidh2048;
+#[cfg(feature = "ctidh511")]
+pub mod ctidh511;
+#[cfg(feature = "ctidh512")]
+pub mod ctidh512;
 pub mod hybrid;
 pub mod schemes;
 pub mod x25519;

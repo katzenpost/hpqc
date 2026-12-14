@@ -1,4 +1,4 @@
-//go:build !windows && !thinclient
+//go:build !thinclient
 
 // SPDX-FileCopyrightText: (c) 2022-2024 David Stainton
 // SPDX-License-Identifier: AGPL-3.0-only
@@ -82,7 +82,6 @@ func (s *scheme) DeriveKey(seed []byte) (sign.PublicKey, sign.PrivateKey) {
 	// have an API that allows for using our own entropy source or seed for key generation.
 	// The way to fix this is to use a different implementation of Sphincs+.
 	panic("DeriveKey not implemented")
-	return nil, nil
 }
 
 func (s *scheme) UnmarshalBinaryPublicKey(b []byte) (sign.PublicKey, error) {
