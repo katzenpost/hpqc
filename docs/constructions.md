@@ -39,6 +39,30 @@ DECAPSULATE(sk_recipient, ct = pk_eph):
 The deployed PRF is a BLAKE2b XOF keyed by `ss`, or by BLAKE2b-256 of `ss`
 when `ss` is not 32 bytes.
 
+## Hybrid NIKE
+
+`nike/hybrid` combines two or more NIKEs into one NIKE by concatenation. A
+hybrid public or private key is the component keys in order, and the shared
+secret is the component shared secrets in order, with no hashing:
+
+```
+pk = pk_1 || ... || pk_n
+sk = sk_1 || ... || sk_n
+ss = DERIVE_SECRET_1(sk_1, pk_1') || ... || DERIVE_SECRET_n(sk_n, pk_n')
+```
+
+If any component secret is all zero, as X25519 and X448 produce for a
+low-order peer point, the whole hybrid secret is zeroed so the degenerate
+component cannot hide behind the others. The registered CTIDH/X25519 and
+CTIDH/X448 hybrids are two-component instances of this construction, and
+their wire layout is fixed; `hybrid.New` builds unregistered instances with
+any number of components, such as a hybrid of several classical curves or
+one whose legs live on different hardware. Each component key must have
+its leg's concrete key type and each component secret its leg's public key
+size; otherwise `DeriveSecret` returns nil rather than a mis-sized secret.
+A variant that hashes the concatenated secret would be a different scheme
+with different outputs.
+
 ## KEM combiner
 
 The [KEM Combiners paper](https://eprint.iacr.org/2018/024.pdf) observes that
