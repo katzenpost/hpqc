@@ -105,12 +105,35 @@ func (s *Scheme) deriveSecret(privkey nike.PrivateKey, pubkey nike.PublicKey) ([
 	return secret, nil
 }
 
+// RecipientSecret is the hashed per-recipient shared secret derived during
+// Encapsulate or Decapsulate. Callers that retain it to avoid a second DH on
+// the reply path must call Reset once done.
+type RecipientSecret [hash.HashSize]byte
+
+// Reset overwrites the secret bytes in place.
+func (r *RecipientSecret) Reset() {
+	if r != nil {
+		coreUtil.ExplicitBzero(r[:])
+	}
+}
+
 func (s *Scheme) EnvelopeReply(privkey nike.PrivateKey, pubkey nike.PublicKey, plaintext []byte) (*Ciphertext, error) {
 	secret, err := s.deriveSecret(privkey, pubkey)
 	if err != nil {
 		return nil, err
 	}
-	defer coreUtil.ExplicitBzero(secret[:])
+	rs := RecipientSecret(secret)
+	defer rs.Reset()
+	return s.EnvelopeReplyWithSecret(pubkey, &rs, plaintext)
+}
+
+// EnvelopeReplyWithSecret seals a reply using a RecipientSecret previously
+// returned by DecapsulateWithSecret, avoiding a redundant NIKE derivation.
+// Wire bytes are identical to EnvelopeReply.
+func (s *Scheme) EnvelopeReplyWithSecret(pubkey nike.PublicKey, secret *RecipientSecret, plaintext []byte) (*Ciphertext, error) {
+	if secret == nil || coreUtil.CtIsZero(secret[:]) {
+		return nil, ErrDegenerateSharedSecret
+	}
 	ciphertext := s.encrypt(secret[:], plaintext)
 	c := &Ciphertext{
 		EphemeralPublicKey: pubkey,
@@ -125,7 +148,18 @@ func (s *Scheme) DecryptEnvelope(privkey nike.PrivateKey, pubkey nike.PublicKey,
 	if err != nil {
 		return nil, err
 	}
-	defer coreUtil.ExplicitBzero(secret[:])
+	rs := RecipientSecret(secret)
+	defer rs.Reset()
+	return s.DecryptEnvelopeWithSecret(&rs, envelope)
+}
+
+// DecryptEnvelopeWithSecret opens a reply envelope using a RecipientSecret
+// previously returned by EncapsulateWithSecrets, avoiding a redundant NIKE
+// derivation. Wire bytes are identical to DecryptEnvelope.
+func (s *Scheme) DecryptEnvelopeWithSecret(secret *RecipientSecret, envelope []byte) ([]byte, error) {
+	if secret == nil || coreUtil.CtIsZero(secret[:]) {
+		return nil, ErrDegenerateSharedSecret
+	}
 	plaintext, err := s.decrypt(secret[:], envelope)
 	if err != nil {
 		return nil, err
@@ -134,23 +168,37 @@ func (s *Scheme) DecryptEnvelope(privkey nike.PrivateKey, pubkey nike.PublicKey,
 }
 
 func (s *Scheme) Encapsulate(keys []nike.PublicKey, payload []byte) (nike.PrivateKey, *Ciphertext, error) {
+	ephPriv, ct, secrets, err := s.EncapsulateWithSecrets(keys, payload)
+	for i := range secrets {
+		secrets[i].Reset()
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	return ephPriv, ct, nil
+}
+
+// EncapsulateWithSecrets is Encapsulate, also returning the per-recipient
+// secrets (in the same order as keys) so the caller can later open replies
+// with DecryptEnvelopeWithSecret without repeating the NIKE derivation.
+// Callers must Reset each returned RecipientSecret when finished.
+func (s *Scheme) EncapsulateWithSecrets(keys []nike.PublicKey, payload []byte) (nike.PrivateKey, *Ciphertext, []RecipientSecret, error) {
 	ephPub, ephPriv, err := s.nike.GenerateKeyPair()
 	if err != nil {
 		panic(err)
 	}
 
-	secrets := make([][hash.HashSize]byte, len(keys))
-	defer func() {
-		for i := range secrets {
-			coreUtil.ExplicitBzero(secrets[i][:])
-		}
-	}()
+	secrets := make([]RecipientSecret, len(keys))
 	for i := 0; i < len(keys); i++ {
-		secrets[i], err = s.deriveSecret(ephPriv, keys[i])
+		sec, err := s.deriveSecret(ephPriv, keys[i])
 		if err != nil {
+			for j := 0; j < i; j++ {
+				secrets[j].Reset()
+			}
 			ephPriv.Reset()
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
+		secrets[i] = RecipientSecret(sec)
 	}
 
 	msgKey := make([]byte, 32)
@@ -171,7 +219,7 @@ func (s *Scheme) Encapsulate(keys []nike.PublicKey, payload []byte) (nike.Privat
 		DEKCiphertexts:     outCiphertexts,
 		Envelope:           ciphertext,
 	}
-	return ephPriv, c, nil
+	return ephPriv, c, secrets, nil
 }
 
 // EncapsulateWithEntropy is Encapsulate with all randomness drawn from rng:
@@ -221,18 +269,34 @@ func (s *Scheme) EncapsulateWithEntropy(keys []nike.PublicKey, payload []byte, r
 }
 
 func (s *Scheme) Decapsulate(privkey nike.PrivateKey, ciphertext *Ciphertext) ([]byte, error) {
+	pt, secret, err := s.DecapsulateWithSecret(privkey, ciphertext)
+	secret.Reset()
+	return pt, err
+}
+
+// DecapsulateWithSecret is Decapsulate, also returning the derived
+// RecipientSecret on success so the recipient can seal a reply with
+// EnvelopeReplyWithSecret without repeating the NIKE derivation.
+// Callers must Reset the returned RecipientSecret when finished.
+func (s *Scheme) DecapsulateWithSecret(privkey nike.PrivateKey, ciphertext *Ciphertext) ([]byte, RecipientSecret, error) {
 	ephSecret, err := s.deriveSecret(privkey, ciphertext.EphemeralPublicKey)
 	if err != nil {
-		return nil, err
+		return nil, RecipientSecret{}, err
 	}
-	defer coreUtil.ExplicitBzero(ephSecret[:])
+	rs := RecipientSecret(ephSecret)
 	for i := 0; i < len(ciphertext.DEKCiphertexts); i++ {
-		msgKey, err := s.decrypt(ephSecret[:], ciphertext.DEKCiphertexts[i])
+		msgKey, err := s.decrypt(rs[:], ciphertext.DEKCiphertexts[i])
 		if err != nil {
 			continue
 		}
 		defer coreUtil.ExplicitBzero(msgKey)
-		return s.decrypt(msgKey, ciphertext.Envelope)
+		pt, err := s.decrypt(msgKey, ciphertext.Envelope)
+		if err != nil {
+			rs.Reset()
+			return nil, RecipientSecret{}, err
+		}
+		return pt, rs, nil
 	}
-	return nil, errors.New("failed to trial decrypt")
+	rs.Reset()
+	return nil, RecipientSecret{}, errors.New("failed to trial decrypt")
 }
