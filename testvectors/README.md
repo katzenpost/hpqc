@@ -40,7 +40,9 @@ testvectors/
 │   │                           #   ML-KEM-512/1024 (m pre-hash), from Cryptlib
 │   ├── mceliece.json           #   Classic McEliece key derivation and decapsulation
 │   ├── schemes.json            #   key derivation and decapsulation of the other registered KEMs
-│   └── registry.json           #   every registered KEM with its sizes
+│   ├── registry.json           #   every registered KEM with its sizes
+│   └── deterministic_encaps.json
+│                               #   seeded encapsulation of the registered KEMs (kem.DeterministicEncapsulator)
 ├── wycheproof/                 # selected C2SP Wycheproof JSON files and Apache-2.0 license
 │   ├── mlkem_{512,768,1024}_test.json
 │   └── mldsa_{44,65,87}_verify_test.json
