@@ -19,7 +19,8 @@ hpqc/
 │   ├── mlkem768/            #   ML-KEM-768
 │   ├── mlkem/               #   ML-KEM-512 and -1024
 │   ├── hqc/                 #   HQC-128, -192, -256
-│   ├── sntrup/              #   sntrup4591761 (NTRU Prime)
+│   ├── sntrup761/           #   sntrup761 (Streamlined NTRU Prime)
+│   ├── sntrup/              #   sntrup4591761, round-1 NTRU Prime, deprecated
 │   ├── xwing/               #   X-Wing (ML-KEM-768 with X25519)
 │   ├── circlkem/            #   FrodoKEM, Classic McEliece, Kyber768 from circl
 │   ├── adapter/             #   NIKE to KEM adapter (hashed ElGamal)

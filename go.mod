@@ -23,6 +23,8 @@ require github.com/katzenpost/falcon v0.1.0
 
 require github.com/shurlinet/go-hqc v0.1.1
 
+require github.com/katzenpost/sntrup761 v0.0.1
+
 require (
 	filippo.io/mldsa v0.0.0-20260215214346-43d0283efc3e
 	github.com/davecgh/go-spew v1.1.1 // indirect

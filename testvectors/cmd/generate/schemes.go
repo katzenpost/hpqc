@@ -315,3 +315,74 @@ func genKEMDeterministicEncaps() vectorFile {
 		Vectors: vs,
 	}
 }
+
+type sntrup761Vector struct {
+	Name                    string `json:"name"`
+	Scheme                  string `json:"scheme"`
+	SeedHex                 string `json:"seed_hex"`
+	PublicKeyHex            string `json:"public_key_hex"`
+	PrivateKeySHA256        string `json:"private_key_sha256_hex"`
+	EncapsulationSeedHex    string `json:"encapsulation_seed_hex"`
+	CiphertextHex           string `json:"ciphertext_hex"`
+	SharedSecretHex         string `json:"shared_secret_hex"`
+	RejectedCiphertextHex   string `json:"rejected_ciphertext_hex"`
+	RejectedSharedSecretHex string `json:"rejected_shared_secret_hex"`
+}
+
+// genSntrup761 records hpqc's seeded sntrup761: DeriveKeyPair and
+// EncapsulateDeterministically, which read the KEM's randomness from
+// BLAKE2b-XOF(domain || seed), and the implicit-rejection key for a
+// ciphertext with one bit flipped. The KEM itself is checked against the
+// official NIST KATs and OpenSSH in github.com/katzenpost/sntrup761.
+func genSntrup761() vectorFile {
+	scheme := kemschemes.ByName("sntrup761")
+	enc := scheme.(interface {
+		EncapsulateDeterministically(kem.PublicKey, []byte) ([]byte, []byte, error)
+	})
+	var vs []sntrup761Vector
+	for i := 0; i < 3; i++ {
+		name := fmt.Sprintf("sntrup761 %d", i)
+		seed := deterministicBytes("sntrup761_seed", name, scheme.SeedSize())
+		pk, sk := scheme.DeriveKeyPair(seed)
+		pkb, err := pk.MarshalBinary()
+		must(err)
+		skb, err := sk.MarshalBinary()
+		must(err)
+		eseed := deterministicBytes("sntrup761_encapsulation_seed", name, 32)
+		ct, ss, err := enc.EncapsulateDeterministically(pk, eseed)
+		must(err)
+		ss2, err := scheme.Decapsulate(sk, ct)
+		must(err)
+		if hex.EncodeToString(ss) != hex.EncodeToString(ss2) {
+			panic("sntrup761 vector: decapsulation mismatch")
+		}
+		bad := append([]byte(nil), ct...)
+		bad[100*i] ^= 1
+		rss, err := scheme.Decapsulate(sk, bad)
+		must(err)
+		vs = append(vs, sntrup761Vector{
+			Name:                    name,
+			Scheme:                  "sntrup761",
+			SeedHex:                 hex.EncodeToString(seed),
+			PublicKeyHex:            hex.EncodeToString(pkb),
+			PrivateKeySHA256:        sha256Hex(skb),
+			EncapsulationSeedHex:    hex.EncodeToString(eseed),
+			CiphertextHex:           hex.EncodeToString(ct),
+			SharedSecretHex:         hex.EncodeToString(ss),
+			RejectedCiphertextHex:   hex.EncodeToString(bad),
+			RejectedSharedSecretHex: hex.EncodeToString(rss),
+		})
+	}
+	return vectorFile{
+		FormatVersion: formatVersion,
+		Generator:     generatorName,
+		Primitive:     "sntrup761",
+		Description: "sntrup761 as hpqc seeds it. DeriveKeyPair(seed) runs sntrup761 key generation on the " +
+			"byte stream BLAKE2b-XOF(\"katzenpost-hpqc-sntrup761-keygen\" || seed) (unkeyed, unknown output " +
+			"length), and EncapsulateDeterministically(pk, seed) runs encapsulation on " +
+			"BLAKE2b-XOF(\"katzenpost-hpqc-sntrup761-encap\" || seed). The private key, 1763 bytes, is given " +
+			"as its SHA-256. The rejected ciphertext has one bit flipped; its shared secret is the " +
+			"implicit-rejection key. Vectors are deterministic.",
+		Vectors: vs,
+	}
+}
