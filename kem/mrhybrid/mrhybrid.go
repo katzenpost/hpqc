@@ -4,69 +4,96 @@
 // Package mrhybrid provides multi-recipient hybrid encryption over any KEM.
 //
 // This is not mkem: mkem is built over a NIKE, which lets one ephemeral key
-// be combined with every recipient's public key, and lets a reply be sealed
-// by combining a private key with the other party's public key. A KEM has no
-// such combine operation, so here each recipient gets its own KEM ciphertext.
-// The payload is still sealed once, under a random message key, which is
-// wrapped under each recipient's derived key (a DEK). Encapsulate returns the
-// derived keys to the sender and Decapsulate returns the recipient's derived
-// key, so replies are a plain symmetric round trip under that key.
+// be combined with every recipient's public key. A KEM has no such combine
+// operation, so here each recipient gets its own KEM ciphertext. The payload
+// is sealed once, under a random message key, and the message key is
+// wrapped for each recipient in a DEK. Encapsulate returns the sender one
+// derived key per recipient and decapsulation returns the recipient's, so
+// either side can seal a reply to the other with SealReply.
 //
-// The construction is CryptWalker's MultiRecipientHybrid.Adapter.hybridOfKEM
-// with AES-256-GCM-SIV and BLAKE2b-256, byte for byte:
+// The construction (README.md has it byte for byte) uses HKDF-SHA-256 and
+// ChaCha20-Poly1305:
 //
-//	secret_i := BLAKE2b-256(ss_i)            for ct_i, ss_i := Encapsulate(pk_i)
-//	envelope := nonce ‖ AEAD(msgKey, payload)
-//	dek_i    := nonce_i ‖ AEAD(secret_i, msgKey)
+//	commitment ‖ k_env := KDF(msgKey)
+//	envelope           := commitment ‖ AEAD(k_env, payload)
+//	k_dek_i ‖ reply_i  := KDF(ss_i, ct_i, pk_i)       for ct_i, ss_i := Encapsulate(pk_i)
+//	dek_i              := AEAD(k_dek_i, msgKey, ad = SHA-256(envelope))
+//
+// Every KDF output and associated data string is labelled and bound to the
+// KEM's name. The commitment binds every recipient to one message key, and
+// so to one payload; the envelope digest in each DEK's associated data
+// stops a recipient from handing another recipient a different envelope.
+//
+// Decapsulation costs one KEM decapsulation per pair it tries.
+// Decapsulate and DecapsulateIndex try exactly one; TrialDecapsulate tries
+// every pair of a full ciphertext, up to a limit the caller sets.
 package mrhybrid
 
 import (
-	"crypto/cipher"
 	"crypto/rand"
+	"crypto/subtle"
 	"errors"
-	"fmt"
+	"io"
 
-	"github.com/agl/gcmsiv"
-
-	"github.com/katzenpost/hpqc/hash"
 	"github.com/katzenpost/hpqc/kem"
 	"github.com/katzenpost/hpqc/util"
 )
 
 const (
-	// KeySize is the AEAD key size, and the size of a derived key.
+	// KeySize is the size of a message key, of every AEAD key, and of a
+	// derived key.
 	KeySize = 32
 
-	// NonceSize is the AES-256-GCM-SIV nonce size.
-	NonceSize = 12
-
-	// TagSize is the AES-256-GCM-SIV tag size.
+	// TagSize is the ChaCha20-Poly1305 tag size.
 	TagSize = 16
 
-	// DEKSize is the size of one DEK: nonce, wrapped message key, tag.
-	DEKSize = NonceSize + KeySize + TagSize
+	// CommitmentSize is the size of the commitment to the message key that
+	// starts every envelope.
+	CommitmentSize = 32
 
-	// EnvelopeOverhead is how much longer an envelope is than its plaintext.
-	EnvelopeOverhead = NonceSize + TagSize
+	// DEKSize is the size of one DEK: the wrapped message key and its tag.
+	DEKSize = KeySize + TagSize
 
-	// MaxRecipients bounds the recipients of one ciphertext. Decapsulate
-	// may run one KEM decapsulation per recipient, so this bounds the work
-	// a hostile ciphertext can cost.
+	// EnvelopeOverhead is how much longer an envelope is than its payload:
+	// the commitment and the tag.
+	EnvelopeOverhead = CommitmentSize + TagSize
+
+	// ReplySaltSize is the size of the random salt that starts every reply.
+	ReplySaltSize = 32
+
+	// ReplyOverhead is how much longer a reply is than its plaintext: the
+	// salt and the tag.
+	ReplyOverhead = ReplySaltSize + TagSize
+
+	// MaxRecipients bounds the recipients of one ciphertext.
 	MaxRecipients = 64
 )
 
 var (
-	// ErrInvalidKeySize reports an AEAD key that is not KeySize bytes.
-	ErrInvalidKeySize = errors.New("mrhybrid: invalid AEAD key size")
+	// ErrDecryptFailed is the one error for a ciphertext or reply that does
+	// not open: the key is not a recipient's, or a KEM ciphertext, DEK,
+	// commitment or envelope was changed. Decapsulation does not say which.
+	ErrDecryptFailed = errors.New("mrhybrid: decryption failed")
 
-	// ErrCiphertextTooShort reports a sealed value shorter than the nonce.
-	ErrCiphertextTooShort = errors.New("mrhybrid: ciphertext shorter than the nonce")
+	// ErrMalformedCiphertext reports a ciphertext whose parts are
+	// inconsistent with each other or with the scheme, or whose encoding is
+	// not canonical. It depends only on the ciphertext's public bytes, never
+	// on the key, so it tells a receiver nothing about who the recipients
+	// are.
+	ErrMalformedCiphertext = errors.New("mrhybrid: malformed ciphertext")
 
-	// ErrTrialDecryptFailed reports that no (KEM ciphertext, DEK) pair opened.
-	ErrTrialDecryptFailed = errors.New("mrhybrid: failed to trial decrypt")
+	// ErrTrialLimit reports a ciphertext with more (KEM ciphertext, DEK)
+	// pairs than the caller allowed decapsulation to try.
+	ErrTrialLimit = errors.New("mrhybrid: more pairs than the trial limit")
 
-	// ErrDecapFailed reports the underlying KEM's decapsulation erroring.
-	ErrDecapFailed = errors.New("mrhybrid: KEM decapsulation failed")
+	// ErrInvalidIndex reports a pair index outside the ciphertext.
+	ErrInvalidIndex = errors.New("mrhybrid: pair index out of range")
+
+	// ErrInvalidKeySize reports a derived key that is not KeySize bytes.
+	ErrInvalidKeySize = errors.New("mrhybrid: invalid derived key size")
+
+	// ErrInvalidRole reports a Role other than Sender or Recipient.
+	ErrInvalidRole = errors.New("mrhybrid: invalid role")
 
 	// ErrNoRecipients reports an Encapsulate call with no recipients.
 	ErrNoRecipients = errors.New("mrhybrid: no recipients")
@@ -80,13 +107,40 @@ var (
 	// ErrNilKey reports a nil public or private key.
 	ErrNilKey = errors.New("mrhybrid: nil key")
 
+	// ErrKeyMismatch reports a public or private key of another KEM.
+	ErrKeyMismatch = errors.New("mrhybrid: key is not of the scheme's KEM")
+
 	// ErrNilCiphertext reports a nil ciphertext.
 	ErrNilCiphertext = errors.New("mrhybrid: nil ciphertext")
 
 	// ErrEncapFailed reports the underlying KEM's encapsulation failing or
-	// returning a ciphertext or shared secret of the wrong size.
+	// returning a ciphertext of the wrong size or an empty shared secret.
 	ErrEncapFailed = errors.New("mrhybrid: KEM encapsulation failed")
 )
+
+// Role is the party that seals a reply: the original sender, or the
+// recipient the derived key belongs to. Each direction has its own key, so
+// a reply never opens as a message in the other direction.
+type Role int
+
+const (
+	// Sender is the party that called Encapsulate.
+	Sender Role = iota + 1
+
+	// Recipient is the party that decapsulated.
+	Recipient
+)
+
+// direction returns the KDF label of replies sealed by r.
+func (r Role) direction() (string, error) {
+	switch r {
+	case Sender:
+		return labelSenderToRecipient, nil
+	case Recipient:
+		return labelRecipientToSender, nil
+	}
+	return "", ErrInvalidRole
+}
 
 // Scheme is multi-recipient hybrid encryption over a KEM.
 type Scheme struct {
@@ -107,7 +161,7 @@ func (s *Scheme) Name() string {
 	if !s.valid() {
 		return ""
 	}
-	return "MultiRecipientHybrid-" + s.kem.Name() + "-AES-256-GCM-SIV"
+	return "MultiRecipientHybrid-v2-" + s.kem.Name() + "-HKDF-SHA256-ChaCha20-Poly1305"
 }
 
 // KEM returns the underlying KEM.
@@ -126,116 +180,118 @@ func (s *Scheme) GenerateKeyPair() (kem.PublicKey, kem.PrivateKey, error) {
 	return s.kem.GenerateKeyPair()
 }
 
-// kemEncapsulate calls the underlying KEM, turning a panic into an error:
-// some KEMs panic on a key of another scheme's type.
-func (s *Scheme) kemEncapsulate(pk kem.PublicKey) (ct, ss []byte, err error) {
-	defer func() {
-		if r := recover(); r != nil {
-			ct, ss, err = nil, nil, fmt.Errorf("%w: %v", ErrEncapFailed, r)
+// ofKEM reports whether a key's scheme is the underlying KEM. A key of
+// another KEM is rejected here rather than handed to the KEM, several of
+// which panic on a key of another type.
+func (s *Scheme) ofKEM(ks kem.Scheme) bool {
+	return ks != nil && ks.Name() == s.kem.Name()
+}
+
+func (s *Scheme) checkPublicKeys(keys []kem.PublicKey) error {
+	if len(keys) == 0 {
+		return ErrNoRecipients
+	}
+	if len(keys) > MaxRecipients {
+		return ErrTooManyRecipients
+	}
+	for _, pk := range keys {
+		if pk == nil {
+			return ErrNilKey
 		}
-	}()
-	return s.kem.Encapsulate(pk)
-}
-
-// kemDecapsulate calls the underlying KEM, turning a panic into an error:
-// some KEMs panic on a key of another scheme's type.
-func (s *Scheme) kemDecapsulate(sk kem.PrivateKey, ct []byte) (ss []byte, err error) {
-	defer func() {
-		if r := recover(); r != nil {
-			ss, err = nil, ErrDecapFailed
+		if !s.ofKEM(pk.Scheme()) {
+			return ErrKeyMismatch
 		}
-	}()
-	return s.kem.Decapsulate(sk, ct)
-}
-
-func newAEAD(key []byte) (cipher.AEAD, error) {
-	if len(key) != KeySize {
-		return nil, ErrInvalidKeySize
 	}
-	return gcmsiv.NewGCMSIV(key)
-}
-
-func seal(key, plaintext []byte) ([]byte, error) {
-	aead, err := newAEAD(key)
-	if err != nil {
-		return nil, err
-	}
-	nonce := make([]byte, NonceSize)
-	if _, err := rand.Read(nonce); err != nil {
-		return nil, err
-	}
-	return aead.Seal(nonce, nonce, plaintext, nil), nil
-}
-
-func open(key, ciphertext []byte) ([]byte, error) {
-	aead, err := newAEAD(key)
-	if err != nil {
-		return nil, err
-	}
-	if len(ciphertext) < NonceSize {
-		return nil, ErrCiphertextTooShort
-	}
-	return aead.Open(nil, ciphertext[:NonceSize], ciphertext[NonceSize:], nil)
-}
-
-func deriveKey(ss []byte) []byte {
-	secret := hash.Sum256(ss)
-	util.ExplicitBzero(ss)
-	return secret[:]
+	return nil
 }
 
 // Encapsulate seals payload to every recipient in keys. It returns the
-// derived key used for each recipient, in the order of keys; the sender
-// must keep derivedKeys[i] to read recipient i's reply.
+// derived key of each recipient, in the order of keys; the sender keeps
+// derivedKeys[i] to exchange replies with recipient i. The pairs of the
+// ciphertext are in the order of keys too.
 func (s *Scheme) Encapsulate(keys []kem.PublicKey, payload []byte) (derivedKeys [][]byte, ct *Ciphertext, err error) {
 	if !s.valid() {
 		return nil, nil, ErrInvalidScheme
 	}
-	if len(keys) == 0 {
-		return nil, nil, ErrNoRecipients
+	if err := s.checkPublicKeys(keys); err != nil {
+		return nil, nil, err
 	}
-	if len(keys) > MaxRecipients {
-		return nil, nil, ErrTooManyRecipients
-	}
-	for _, pk := range keys {
-		if pk == nil {
-			return nil, nil, ErrNilKey
-		}
-	}
-	kemCts := make([][]byte, len(keys))
-	derivedKeys = make([][]byte, len(keys))
-	for i, pk := range keys {
-		var ss []byte
-		kemCts[i], ss, err = s.kemEncapsulate(pk)
-		if err != nil {
-			wipe(derivedKeys)
-			return nil, nil, err
-		}
-		if len(kemCts[i]) != s.kem.CiphertextSize() || len(ss) == 0 {
-			util.ExplicitBzero(ss)
-			wipe(derivedKeys)
-			return nil, nil, ErrEncapFailed
-		}
-		derivedKeys[i] = deriveKey(ss)
-	}
-
 	msgKey := make([]byte, KeySize)
 	defer util.ExplicitBzero(msgKey)
 	if _, err := rand.Read(msgKey); err != nil {
-		wipe(derivedKeys)
 		return nil, nil, err
 	}
-	envelope, err := seal(msgKey, payload)
+	return s.encapsulate(keys, payload, msgKey, func(pk kem.PublicKey) ([]byte, []byte, error) {
+		return s.kem.Encapsulate(pk)
+	})
+}
+
+// EncapsulateWithEntropy is Encapsulate with every random input read from
+// rng: the message key (KeySize bytes) first, then one seed per recipient,
+// in the order of keys, for the KEM's deterministic encapsulation. It is
+// for test vectors and reproducible transcripts. rng must be uniformly
+// random, secret and never reused: anyone who knows its output can open
+// the ciphertext. It fails with an error wrapping
+// kem.ErrNoDeterministicEncapsulation if the KEM cannot encapsulate
+// deterministically.
+func (s *Scheme) EncapsulateWithEntropy(keys []kem.PublicKey, payload []byte, rng io.Reader) (derivedKeys [][]byte, ct *Ciphertext, err error) {
+	if !s.valid() {
+		return nil, nil, ErrInvalidScheme
+	}
+	if err := s.checkPublicKeys(keys); err != nil {
+		return nil, nil, err
+	}
+	seedSize, err := kem.EncapsulationSeedSize(s.kem)
 	if err != nil {
-		wipe(derivedKeys)
 		return nil, nil, err
 	}
+	msgKey := make([]byte, KeySize)
+	defer util.ExplicitBzero(msgKey)
+	if _, err := io.ReadFull(rng, msgKey); err != nil {
+		return nil, nil, err
+	}
+	seed := make([]byte, seedSize)
+	defer util.ExplicitBzero(seed)
+	return s.encapsulate(keys, payload, msgKey, func(pk kem.PublicKey) ([]byte, []byte, error) {
+		if _, err := io.ReadFull(rng, seed); err != nil {
+			return nil, nil, err
+		}
+		return kem.EncapsulateDeterministically(s.kem, pk, seed)
+	})
+}
+
+func (s *Scheme) encapsulate(keys []kem.PublicKey, payload, msgKey []byte, encap func(kem.PublicKey) ([]byte, []byte, error)) ([][]byte, *Ciphertext, error) {
+	envelopeKey, commitment := s.messageKeys(msgKey)
+	envelope := sealOnce(envelopeKey, s.envelopeAD(), payload)
+	util.ExplicitBzero(envelopeKey)
+	envelope = append(commitment, envelope...)
+	dekAD := s.dekAD(envelope)
+
+	kemCts := make([][]byte, len(keys))
 	deks := make([][]byte, len(keys))
-	for i := range derivedKeys {
-		if deks[i], err = seal(derivedKeys[i], msgKey); err != nil {
+	derivedKeys := make([][]byte, len(keys))
+	for i, pk := range keys {
+		ct, ss, err := encap(pk)
+		if err == nil && (len(ct) != s.kem.CiphertextSize() || len(ss) == 0) {
+			err = ErrEncapFailed
+		}
+		if err != nil {
+			util.ExplicitBzero(ss)
 			wipe(derivedKeys)
 			return nil, nil, err
 		}
+		pkBytes, err := pk.MarshalBinary()
+		if err != nil {
+			util.ExplicitBzero(ss)
+			wipe(derivedKeys)
+			return nil, nil, err
+		}
+		dekKey, replySecret := s.recipientKeys(ss, ct, pkBytes)
+		util.ExplicitBzero(ss)
+		kemCts[i] = ct
+		deks[i] = sealOnce(dekKey, dekAD, msgKey)
+		util.ExplicitBzero(dekKey)
+		derivedKeys[i] = replySecret
 	}
 	return derivedKeys, &Ciphertext{
 		KEMCiphertexts: kemCts,
@@ -244,62 +300,190 @@ func (s *Scheme) Encapsulate(keys []kem.PublicKey, payload []byte) (derivedKeys 
 	}, nil
 }
 
-// Decapsulate opens ct with sk, returning the recipient's derived key and
-// the payload. It tries each (KEM ciphertext, DEK) pair in turn, so it
-// accepts both the full ciphertext and one reduced by ForRecipient. A
-// ciphertext with more than MaxRecipients pairs, or with parts of the wrong
-// size, is rejected with ErrMalformedCiphertext before any decapsulation.
+// Decapsulate opens a ciphertext of exactly one (KEM ciphertext, DEK)
+// pair, such as one reduced by ForRecipient, returning the recipient's
+// derived key and the payload. It costs one KEM decapsulation. A
+// ciphertext of more pairs is rejected with ErrTrialLimit before any KEM
+// work: open it with DecapsulateIndex or TrialDecapsulate. Every
+// ciphertext that does not open fails with ErrDecryptFailed.
 func (s *Scheme) Decapsulate(sk kem.PrivateKey, ct *Ciphertext) (derivedKey, payload []byte, err error) {
-	if !s.valid() {
-		return nil, nil, ErrInvalidScheme
-	}
-	if sk == nil {
-		return nil, nil, ErrNilKey
-	}
-	if ct == nil {
-		return nil, nil, ErrNilCiphertext
-	}
-	if len(ct.KEMCiphertexts) == 0 && len(ct.DEKCiphertexts) == 0 {
-		return nil, nil, ErrTrialDecryptFailed
-	}
-	if err := s.checkShape(ct); err != nil {
+	return s.TrialDecapsulate(sk, ct, 1)
+}
+
+// DecapsulateIndex opens pair i of a ciphertext, for a recipient that
+// knows its index. It costs one KEM decapsulation however many pairs the
+// ciphertext has. Every ciphertext that does not open fails with
+// ErrDecryptFailed.
+func (s *Scheme) DecapsulateIndex(sk kem.PrivateKey, ct *Ciphertext, i int) (derivedKey, payload []byte, err error) {
+	pkBytes, err := s.checkDecapsulate(sk, ct)
+	if err != nil {
 		return nil, nil, err
 	}
-	decapErr := false
+	if i < 0 || i >= len(ct.KEMCiphertexts) {
+		return nil, nil, ErrInvalidIndex
+	}
+	dekAD := s.dekAD(ct.Envelope)
+	msgKey, replySecret, ok := s.openPair(sk, pkBytes, ct.KEMCiphertexts[i], ct.DEKCiphertexts[i], dekAD, ct.Envelope[:CommitmentSize])
+	return s.finish(ct, msgKey, replySecret, ok)
+}
+
+// TrialDecapsulate opens a ciphertext without knowing which pair is the
+// recipient's, by trying every pair. It costs one KEM decapsulation per
+// pair, for recipients and non-recipients alike, so it rejects a
+// ciphertext of more than maxPairs pairs with ErrTrialLimit before any KEM
+// work; choose maxPairs for what the KEM's decapsulation costs. It runs
+// every pair to the end whichever one opens, so its running time does not
+// depend on the recipient's position. Every ciphertext that does not open
+// fails with ErrDecryptFailed.
+func (s *Scheme) TrialDecapsulate(sk kem.PrivateKey, ct *Ciphertext, maxPairs int) (derivedKey, payload []byte, err error) {
+	pkBytes, err := s.checkDecapsulate(sk, ct)
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(ct.KEMCiphertexts) > maxPairs {
+		return nil, nil, ErrTrialLimit
+	}
+	dekAD := s.dekAD(ct.Envelope)
+	commitment := ct.Envelope[:CommitmentSize]
+	msgKey := make([]byte, KeySize)
+	replySecret := make([]byte, KeySize)
+	found := 0
 	for i := range ct.KEMCiphertexts {
-		ss, err := s.kemDecapsulate(sk, ct.KEMCiphertexts[i])
-		if err != nil {
-			decapErr = true
-			continue
-		}
-		secret := deriveKey(ss)
-		msgKey, err := open(secret, ct.DEKCiphertexts[i])
-		if err != nil {
-			util.ExplicitBzero(secret)
-			continue
-		}
-		payload, err = open(msgKey, ct.Envelope)
-		util.ExplicitBzero(msgKey)
-		if err != nil {
-			util.ExplicitBzero(secret)
-			return nil, nil, err
-		}
-		return secret, payload, nil
+		m, r, ok := s.openPair(sk, pkBytes, ct.KEMCiphertexts[i], ct.DEKCiphertexts[i], dekAD, commitment)
+		take := ok &^ found
+		subtle.ConstantTimeCopy(take, msgKey, m)
+		subtle.ConstantTimeCopy(take, replySecret, r)
+		found |= ok
+		util.ExplicitBzero(m)
+		util.ExplicitBzero(r)
 	}
-	if decapErr && len(ct.KEMCiphertexts) == 1 {
-		return nil, nil, ErrDecapFailed
-	}
-	return nil, nil, ErrTrialDecryptFailed
+	return s.finish(ct, msgKey, replySecret, found)
 }
 
-// EnvelopeReply seals a reply under a derived key both sides hold.
-func (s *Scheme) EnvelopeReply(derivedKey, plaintext []byte) ([]byte, error) {
-	return seal(derivedKey, plaintext)
+// checkDecapsulate checks the inputs of a decapsulation, none of which
+// depends on the key being a recipient's, and returns the encoded public
+// key.
+func (s *Scheme) checkDecapsulate(sk kem.PrivateKey, ct *Ciphertext) ([]byte, error) {
+	if !s.valid() {
+		return nil, ErrInvalidScheme
+	}
+	if sk == nil {
+		return nil, ErrNilKey
+	}
+	if !s.ofKEM(sk.Scheme()) {
+		return nil, ErrKeyMismatch
+	}
+	if ct == nil {
+		return nil, ErrNilCiphertext
+	}
+	if err := s.checkShape(ct); err != nil {
+		return nil, err
+	}
+	pk := sk.Public()
+	if pk == nil {
+		return nil, ErrNilKey
+	}
+	return pk.MarshalBinary()
 }
 
-// DecryptEnvelope opens a reply sealed by EnvelopeReply.
-func (s *Scheme) DecryptEnvelope(derivedKey, envelope []byte) ([]byte, error) {
-	return open(derivedKey, envelope)
+// openPair decapsulates one pair, derives its keys, opens its DEK and
+// checks the message key against the envelope's commitment. It returns the
+// message key, the reply secret, and 1 if all of that succeeded or 0 if
+// not, and does the same work either way.
+func (s *Scheme) openPair(sk kem.PrivateKey, pkBytes, kemCt, dek, dekAD, commitment []byte) (msgKey, replySecret []byte, ok int) {
+	ok = 1
+	ss, err := s.kem.Decapsulate(sk, kemCt)
+	if err != nil || len(ss) == 0 {
+		ss, ok = make([]byte, s.kem.SharedKeySize()), 0
+	}
+	dekKey, replySecret := s.recipientKeys(ss, kemCt, pkBytes)
+	util.ExplicitBzero(ss)
+	msgKey, opened := openOnce(dekKey, dekAD, dek)
+	util.ExplicitBzero(dekKey)
+	if opened == 0 {
+		msgKey = make([]byte, KeySize)
+	}
+	envelopeKey, c := s.messageKeys(msgKey)
+	util.ExplicitBzero(envelopeKey)
+	ok &= opened & subtle.ConstantTimeCompare(c, commitment)
+	return msgKey, replySecret, ok
+}
+
+// finish opens the envelope under the message key a pair yielded, if one
+// did.
+func (s *Scheme) finish(ct *Ciphertext, msgKey, replySecret []byte, ok int) ([]byte, []byte, error) {
+	defer util.ExplicitBzero(msgKey)
+	if ok != 1 {
+		util.ExplicitBzero(replySecret)
+		return nil, nil, ErrDecryptFailed
+	}
+	envelopeKey, _ := s.messageKeys(msgKey)
+	payload, opened := openOnce(envelopeKey, s.envelopeAD(), ct.Envelope[CommitmentSize:])
+	util.ExplicitBzero(envelopeKey)
+	if opened != 1 {
+		util.ExplicitBzero(replySecret)
+		return nil, nil, ErrDecryptFailed
+	}
+	return replySecret, payload, nil
+}
+
+// SealReply seals plaintext under a derived key, from the party in role
+// from to the other: a recipient replying to the sender passes Recipient,
+// and the sender writing to recipient i passes Sender and derivedKeys[i].
+// ad is authenticated but not encrypted, and must be passed to OpenReply
+// unchanged. mrhybrid does not detect replayed replies; a protocol that
+// must, puts a sequence number or message identifier in ad and rejects
+// repeats.
+func (s *Scheme) SealReply(derivedKey []byte, from Role, plaintext, ad []byte) ([]byte, error) {
+	return s.SealReplyWithEntropy(derivedKey, from, plaintext, ad, rand.Reader)
+}
+
+// SealReplyWithEntropy is SealReply with the reply's salt read from rng.
+// It is for test vectors; rng must be uniformly random and never reused.
+func (s *Scheme) SealReplyWithEntropy(derivedKey []byte, from Role, plaintext, ad []byte, rng io.Reader) ([]byte, error) {
+	if !s.valid() {
+		return nil, ErrInvalidScheme
+	}
+	if len(derivedKey) != KeySize {
+		return nil, ErrInvalidKeySize
+	}
+	direction, err := from.direction()
+	if err != nil {
+		return nil, err
+	}
+	salt := make([]byte, ReplySaltSize, ReplySaltSize+len(plaintext)+TagSize)
+	if _, err := io.ReadFull(rng, salt); err != nil {
+		return nil, err
+	}
+	key := s.replyKey(derivedKey, direction, salt)
+	defer util.ExplicitBzero(key)
+	return append(salt, sealOnce(key, s.labeled(direction, ad), plaintext)...), nil
+}
+
+// OpenReply opens a reply sealed by SealReply under the same derived key,
+// role and ad. from is the role of the party that sealed it. A reply that
+// does not open fails with ErrDecryptFailed.
+func (s *Scheme) OpenReply(derivedKey []byte, from Role, reply, ad []byte) ([]byte, error) {
+	if !s.valid() {
+		return nil, ErrInvalidScheme
+	}
+	if len(derivedKey) != KeySize {
+		return nil, ErrInvalidKeySize
+	}
+	direction, err := from.direction()
+	if err != nil {
+		return nil, err
+	}
+	if len(reply) < ReplyOverhead {
+		return nil, ErrDecryptFailed
+	}
+	key := s.replyKey(derivedKey, direction, reply[:ReplySaltSize])
+	defer util.ExplicitBzero(key)
+	plaintext, opened := openOnce(key, s.labeled(direction, ad), reply[ReplySaltSize:])
+	if opened != 1 {
+		return nil, ErrDecryptFailed
+	}
+	return plaintext, nil
 }
 
 func wipe(keys [][]byte) {

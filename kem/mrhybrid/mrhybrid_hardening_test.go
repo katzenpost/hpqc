@@ -34,6 +34,9 @@ func TestNilInputsErrorNotPanic(t *testing.T) {
 			_, _, err = s.Decapsulate(nil, validCiphertext(s, 1))
 			require.ErrorIs(t, err, ErrNilKey)
 
+			_, _, err = s.DecapsulateIndex(nil, validCiphertext(s, 1), 0)
+			require.ErrorIs(t, err, ErrNilKey)
+
 			_, _, err = s.Encapsulate([]kem.PublicKey{pks[0], nil}, []byte("payload"))
 			require.ErrorIs(t, err, ErrNilKey)
 
@@ -52,26 +55,54 @@ func TestNilInputsErrorNotPanic(t *testing.T) {
 			require.ErrorIs(t, err, ErrInvalidScheme)
 			_, _, err = s.Encapsulate(nil, nil)
 			require.ErrorIs(t, err, ErrInvalidScheme)
+			_, _, err = s.EncapsulateWithEntropy(nil, nil, nil)
+			require.ErrorIs(t, err, ErrInvalidScheme)
 			_, _, err = s.Decapsulate(nil, nil)
+			require.ErrorIs(t, err, ErrInvalidScheme)
+			_, err = s.SealReply(make([]byte, KeySize), Sender, nil, nil)
+			require.ErrorIs(t, err, ErrInvalidScheme)
+			_, err = s.OpenReply(make([]byte, KeySize), Sender, nil, nil)
 			require.ErrorIs(t, err, ErrInvalidScheme)
 		})
 	}
 }
 
-// Several KEMs type-assert the private key in Decapsulate and panic on a key
-// of another scheme. Decapsulate must turn that into an error.
-func TestForeignKeysErrorNotPanic(t *testing.T) {
+// Several KEMs type-assert the key and panic on one of another scheme.
+// mrhybrid checks a key's scheme before handing it to the KEM, so a foreign
+// key is an error and the KEM is never called with it.
+func TestForeignKeysRejected(t *testing.T) {
 	s := NewScheme(schemes.ByName("MLKEM768"))
 	foreignPk, foreignSk, err := schemes.ByName("XWING").GenerateKeyPair()
 	require.NoError(t, err)
 
 	require.NotPanics(t, func() {
 		_, _, err := s.Decapsulate(foreignSk, validCiphertext(s, 1))
-		require.ErrorIs(t, err, ErrDecapFailed)
+		require.ErrorIs(t, err, ErrKeyMismatch)
+
+		_, _, err = s.TrialDecapsulate(foreignSk, validCiphertext(s, 2), 2)
+		require.ErrorIs(t, err, ErrKeyMismatch)
 
 		_, _, err = s.Encapsulate([]kem.PublicKey{foreignPk}, []byte("payload"))
-		require.Error(t, err)
+		require.ErrorIs(t, err, ErrKeyMismatch)
 	})
+}
+
+// The scheme check must accept a KEM's own keys, leg-combined KEMs
+// included. This covers a fast sample; every registered KEM's keys report
+// their own scheme's name.
+func TestOwnKeysAccepted(t *testing.T) {
+	for _, name := range []string{"X25519", "X448", "MLKEM768", "MLKEM768-X25519", "XWING", "sntrup761", "HQC-128"} {
+		k := schemes.ByName(name)
+		require.NotNil(t, k, name)
+		s := NewScheme(k)
+		pks, sks := keys(t, s, 1)
+		derived, ct, err := s.Encapsulate(pks, []byte(name))
+		require.NoError(t, err, name)
+		got, payload, err := s.Decapsulate(sks[0], ct)
+		require.NoError(t, err, name)
+		require.Equal(t, derived[0], got, name)
+		require.Equal(t, []byte(name), payload, name)
+	}
 }
 
 func TestRecipientLimit(t *testing.T) {
@@ -85,18 +116,18 @@ func TestRecipientLimit(t *testing.T) {
 	require.NoError(t, err)
 	ct2, err := CiphertextFromBytes(s, ct.Marshal())
 	require.NoError(t, err)
-	_, got, err := s.Decapsulate(sks[MaxRecipients-1], ct2)
+	_, got, err := s.TrialDecapsulate(sks[MaxRecipients-1], ct2, MaxRecipients)
 	require.NoError(t, err)
 	require.Equal(t, []byte("payload"), got)
 
 	big := validCiphertext(s, MaxRecipients+1)
 	_, err = CiphertextFromBytes(s, big.Marshal())
 	require.Error(t, err)
-	_, _, err = s.Decapsulate(sks[0], big)
+	_, _, err = s.TrialDecapsulate(sks[0], big, MaxRecipients+1)
 	require.ErrorIs(t, err, ErrMalformedCiphertext)
 }
 
-// Decapsulate is also handed ciphertexts that never went through
+// Decapsulation is also handed ciphertexts that never went through
 // CiphertextFromBytes, so it checks their shape itself.
 func TestDecapsulateRejectsMalformed(t *testing.T) {
 	forEachKEM(t, func(t *testing.T, s *Scheme) {
@@ -110,11 +141,14 @@ func TestDecapsulateRejectsMalformed(t *testing.T) {
 			"long dek":       func(c *Ciphertext) { c.DEKCiphertexts[0] = make([]byte, DEKSize+1) },
 			"short envelope": func(c *Ciphertext) { c.Envelope = make([]byte, EnvelopeOverhead-1) },
 			"unpaired":       func(c *Ciphertext) { c.DEKCiphertexts = c.DEKCiphertexts[:1] },
+			"no pairs":       func(c *Ciphertext) { c.KEMCiphertexts, c.DEKCiphertexts = nil, nil },
 		} {
 			c := validCiphertext(s, 2)
 			f(c)
 			require.NotPanics(t, func() {
-				_, _, err := s.Decapsulate(sks[0], c)
+				_, _, err := s.TrialDecapsulate(sks[0], c, 2)
+				require.ErrorIs(t, err, ErrMalformedCiphertext, name)
+				_, _, err = s.DecapsulateIndex(sks[0], c, 0)
 				require.ErrorIs(t, err, ErrMalformedCiphertext, name)
 			}, name)
 		}
@@ -142,16 +176,20 @@ func TestCiphertextFromBytesStrict(t *testing.T) {
 			"kemciphertexts": good.KEMCiphertexts, "DEKCiphertexts": good.DEKCiphertexts,
 			"Envelope": good.Envelope,
 		}),
+		"missing field": enc(map[string]any{
+			"KEMCiphertexts": good.KEMCiphertexts, "DEKCiphertexts": good.DEKCiphertexts,
+		}),
 		// A map header claiming 2^32 pairs, and an array header claiming
 		// 2^32 elements, with no bytes behind them.
-		"huge map":   {0xba, 0xff, 0xff, 0xff, 0xff},
-		"huge array": {0xa1, 0x6e, 'K', 'E', 'M', 'C', 'i', 'p', 'h', 'e', 'r', 't', 'e', 'x', 't', 's', 0x9a, 0xff, 0xff, 0xff, 0xff},
-		"indefinite": {0xbf, 0xff},
-		"tagged":     append([]byte{0xd8, 0x2a}, good.Marshal()...),
+		"huge map":       {0xba, 0xff, 0xff, 0xff, 0xff},
+		"huge array":     {0xa1, 0x6e, 'K', 'E', 'M', 'C', 'i', 'p', 'h', 'e', 'r', 't', 'e', 'x', 't', 's', 0x9a, 0xff, 0xff, 0xff, 0xff},
+		"indefinite":     {0xbf, 0xff},
+		"tagged":         append([]byte{0xd8, 0x2a}, good.Marshal()...),
+		"trailing bytes": append(good.Marshal(), 0x00),
 	} {
 		require.NotPanics(t, func() {
 			_, err := CiphertextFromBytes(s, b)
-			require.Error(t, err, name)
+			require.ErrorIs(t, err, ErrMalformedCiphertext, name)
 		}, name)
 	}
 
@@ -160,17 +198,25 @@ func TestCiphertextFromBytesStrict(t *testing.T) {
 	require.Equal(t, good, c)
 }
 
-func TestShortReplyEnvelope(t *testing.T) {
+func TestShortReply(t *testing.T) {
 	s := NewScheme(schemes.ByName("X25519"))
 	key := make([]byte, KeySize)
-	for n := range EnvelopeOverhead + 1 {
+	for n := range ReplyOverhead + 1 {
 		require.NotPanics(t, func() {
-			_, err := s.DecryptEnvelope(key, make([]byte, n))
-			require.Error(t, err)
+			_, err := s.OpenReply(key, Sender, make([]byte, n), nil)
+			require.ErrorIs(t, err, ErrDecryptFailed)
 		})
 	}
-	_, err := s.DecryptEnvelope(make([]byte, KeySize-1), make([]byte, 64))
+	_, err := s.OpenReply(make([]byte, KeySize-1), Sender, make([]byte, 64), nil)
 	require.ErrorIs(t, err, ErrInvalidKeySize)
+	_, err = s.SealReply(make([]byte, KeySize+1), Sender, nil, nil)
+	require.ErrorIs(t, err, ErrInvalidKeySize)
+	for _, r := range []Role{0, 3, -1} {
+		_, err = s.SealReply(key, r, nil, nil)
+		require.ErrorIs(t, err, ErrInvalidRole)
+		_, err = s.OpenReply(key, r, make([]byte, 64), nil)
+		require.ErrorIs(t, err, ErrInvalidRole)
+	}
 }
 
 func FuzzCiphertextFromBytes(f *testing.F) {
@@ -189,7 +235,8 @@ func FuzzCiphertextFromBytes(f *testing.F) {
 		if err != nil {
 			return
 		}
-		_, _, _ = s.Decapsulate(sk, c)
+		_, _, _ = s.TrialDecapsulate(sk, c, MaxRecipients)
+		_, _, _ = s.DecapsulateIndex(sk, c, 0)
 		_, _, _ = s.Decapsulate(sk, c.ForRecipient(0))
 	})
 }

@@ -4,14 +4,11 @@
 package mrhybrid
 
 import (
-	"errors"
+	"bytes"
+	"fmt"
 
 	"github.com/fxamacker/cbor/v2"
 )
-
-// ErrMalformedCiphertext reports a decoded ciphertext whose parts are
-// inconsistent with each other or with the scheme.
-var ErrMalformedCiphertext = errors.New("mrhybrid: malformed ciphertext")
 
 var (
 	ccbor cbor.EncMode
@@ -23,7 +20,8 @@ var (
 )
 
 // Ciphertext is one payload addressed to several recipients: one KEM
-// ciphertext and one DEK per recipient, and the payload sealed once.
+// ciphertext and one DEK per recipient, and the payload sealed once in the
+// envelope, which starts with the commitment to the message key.
 type Ciphertext struct {
 	KEMCiphertexts [][]byte
 	DEKCiphertexts [][]byte
@@ -31,7 +29,7 @@ type Ciphertext struct {
 }
 
 // ForRecipient returns the ciphertext recipient i is handed: the envelope,
-// and only recipient i's KEM ciphertext and DEK.
+// and only recipient i's KEM ciphertext and DEK. Decapsulate opens it.
 func (c *Ciphertext) ForRecipient(i int) *Ciphertext {
 	if c == nil {
 		return &Ciphertext{}
@@ -44,7 +42,9 @@ func (c *Ciphertext) ForRecipient(i int) *Ciphertext {
 	return out
 }
 
-// Marshal encodes the ciphertext as canonical CBOR.
+// Marshal encodes the ciphertext as canonical CBOR (RFC 7049 section 3.9):
+// a map of three text keys, in the order Envelope, DEKCiphertexts,
+// KEMCiphertexts, each with definite lengths and the shortest heads.
 func (c *Ciphertext) Marshal() []byte {
 	blob, err := ccbor.Marshal(c)
 	if err != nil {
@@ -53,17 +53,19 @@ func (c *Ciphertext) Marshal() []byte {
 	return blob
 }
 
-// CiphertextFromBytes decodes a ciphertext produced by Marshal.
+// CiphertextFromBytes decodes a ciphertext produced by Marshal. It accepts
+// only the canonical encoding, so every ciphertext has exactly one
+// encoding, and checks the ciphertext's shape.
 func CiphertextFromBytes(scheme *Scheme, b []byte) (*Ciphertext, error) {
 	if !scheme.valid() {
 		return nil, ErrInvalidScheme
 	}
 	c := &Ciphertext{}
 	if err := dcbor.Unmarshal(b, c); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %v", ErrMalformedCiphertext, err)
 	}
-	if len(c.KEMCiphertexts) == 0 {
-		return nil, ErrMalformedCiphertext
+	if !bytes.Equal(c.Marshal(), b) {
+		return nil, fmt.Errorf("%w: not canonical CBOR", ErrMalformedCiphertext)
 	}
 	if err := scheme.checkShape(c); err != nil {
 		return nil, err
@@ -72,10 +74,11 @@ func CiphertextFromBytes(scheme *Scheme, b []byte) (*Ciphertext, error) {
 }
 
 // checkShape reports whether c's parts have the sizes the scheme produces:
-// as many DEKs as KEM ciphertexts, at most MaxRecipients of them, each of
+// between 1 and MaxRecipients KEM ciphertexts, as many DEKs, each of
 // exactly its size, and an envelope at least EnvelopeOverhead long.
 func (s *Scheme) checkShape(c *Ciphertext) error {
-	if len(c.KEMCiphertexts) != len(c.DEKCiphertexts) || len(c.KEMCiphertexts) > MaxRecipients {
+	n := len(c.KEMCiphertexts)
+	if n == 0 || n > MaxRecipients || len(c.DEKCiphertexts) != n {
 		return ErrMalformedCiphertext
 	}
 	ctSize := s.kem.CiphertextSize()

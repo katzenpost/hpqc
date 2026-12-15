@@ -14,7 +14,7 @@ import (
 
 var testKEMs = []string{"MLKEM768", "MLKEM768-X25519", "X25519"}
 
-func keys(t *testing.T, s *Scheme, n int) ([]kem.PublicKey, []kem.PrivateKey) {
+func keys(t testing.TB, s *Scheme, n int) ([]kem.PublicKey, []kem.PrivateKey) {
 	pks := make([]kem.PublicKey, n)
 	sks := make([]kem.PrivateKey, n)
 	for i := range n {
@@ -52,15 +52,17 @@ func TestRoundTrip(t *testing.T) {
 			require.Len(t, ct.Envelope, len(payload)+EnvelopeOverhead)
 
 			for i, sk := range sks {
-				k, got, err := s.Decapsulate(sk, ct)
-				require.NoError(t, err)
-				require.Equal(t, payload, got)
-				require.Equal(t, derived[i], k)
-
-				k, got, err = s.Decapsulate(sk, ct.ForRecipient(i))
-				require.NoError(t, err)
-				require.Equal(t, payload, got)
-				require.Equal(t, derived[i], k)
+				opens := map[string]func() ([]byte, []byte, error){
+					"Decapsulate":      func() ([]byte, []byte, error) { return s.Decapsulate(sk, ct.ForRecipient(i)) },
+					"DecapsulateIndex": func() ([]byte, []byte, error) { return s.DecapsulateIndex(sk, ct, i) },
+					"TrialDecapsulate": func() ([]byte, []byte, error) { return s.TrialDecapsulate(sk, ct, n) },
+				}
+				for name, open := range opens {
+					k, got, err := open()
+					require.NoError(t, err, name)
+					require.Equal(t, payload, got, name)
+					require.Equal(t, derived[i], k, name)
+				}
 			}
 		}
 	})
@@ -74,18 +76,20 @@ func TestReply(t *testing.T) {
 
 		k, _, err := s.Decapsulate(sks[1], ct.ForRecipient(1))
 		require.NoError(t, err)
-		reply, err := s.EnvelopeReply(k, []byte("reply from 1"))
+		ad := []byte("reply 1")
+		reply, err := s.SealReply(k, Recipient, []byte("reply from 1"), ad)
 		require.NoError(t, err)
-		got, err := s.DecryptEnvelope(derived[1], reply)
+		require.Len(t, reply, len("reply from 1")+ReplyOverhead)
+		got, err := s.OpenReply(derived[1], Recipient, reply, ad)
 		require.NoError(t, err)
 		require.Equal(t, []byte("reply from 1"), got)
 
-		_, err = s.DecryptEnvelope(derived[0], reply)
-		require.Error(t, err)
+		_, err = s.OpenReply(derived[0], Recipient, reply, ad)
+		require.ErrorIs(t, err, ErrDecryptFailed)
 
-		back, err := s.EnvelopeReply(derived[1], []byte("and back"))
+		back, err := s.SealReply(derived[1], Sender, []byte("and back"), nil)
 		require.NoError(t, err)
-		got, err = s.DecryptEnvelope(k, back)
+		got, err = s.OpenReply(k, Sender, back, nil)
 		require.NoError(t, err)
 		require.Equal(t, []byte("and back"), got)
 	})
@@ -98,14 +102,22 @@ func TestRejects(t *testing.T) {
 		require.NoError(t, err)
 
 		_, outsider := keys(t, s, 1)
-		_, _, err = s.Decapsulate(outsider[0], ct)
-		require.Error(t, err)
+		_, _, err = s.TrialDecapsulate(outsider[0], ct, 3)
+		require.ErrorIs(t, err, ErrDecryptFailed)
 
 		_, _, err = s.Decapsulate(sks[0], ct.ForRecipient(1))
-		require.Error(t, err)
+		require.ErrorIs(t, err, ErrDecryptFailed)
+
+		_, _, err = s.DecapsulateIndex(sks[0], ct, 1)
+		require.ErrorIs(t, err, ErrDecryptFailed)
 
 		_, _, err = s.Decapsulate(sks[0], ct.ForRecipient(7))
-		require.ErrorIs(t, err, ErrTrialDecryptFailed)
+		require.ErrorIs(t, err, ErrMalformedCiphertext)
+
+		for _, i := range []int{-1, 3} {
+			_, _, err = s.DecapsulateIndex(sks[0], ct, i)
+			require.ErrorIs(t, err, ErrInvalidIndex)
+		}
 
 		tamper := func(f func(c *Ciphertext)) *Ciphertext {
 			c, err := CiphertextFromBytes(s, ct.Marshal())
@@ -114,12 +126,14 @@ func TestRejects(t *testing.T) {
 			return c.ForRecipient(0)
 		}
 		for name, c := range map[string]*Ciphertext{
-			"envelope": tamper(func(c *Ciphertext) { c.Envelope[len(c.Envelope)-1] ^= 1 }),
-			"dek":      tamper(func(c *Ciphertext) { c.DEKCiphertexts[0][NonceSize] ^= 1 }),
-			"kem":      tamper(func(c *Ciphertext) { c.KEMCiphertexts[0][len(c.KEMCiphertexts[0])-1] ^= 1 }),
+			"envelope":   tamper(func(c *Ciphertext) { c.Envelope[len(c.Envelope)-1] ^= 1 }),
+			"commitment": tamper(func(c *Ciphertext) { c.Envelope[0] ^= 1 }),
+			"dek":        tamper(func(c *Ciphertext) { c.DEKCiphertexts[0][0] ^= 1 }),
+			"dek tag":    tamper(func(c *Ciphertext) { c.DEKCiphertexts[0][DEKSize-1] ^= 1 }),
+			"kem":        tamper(func(c *Ciphertext) { c.KEMCiphertexts[0][len(c.KEMCiphertexts[0])-1] ^= 1 }),
 		} {
 			_, _, err = s.Decapsulate(sks[0], c)
-			require.Error(t, err, name)
+			require.ErrorIs(t, err, ErrDecryptFailed, name)
 		}
 
 		_, _, err = s.Encapsulate(nil, []byte("payload"))
@@ -136,7 +150,7 @@ func TestCiphertextMarshal(t *testing.T) {
 		ct2, err := CiphertextFromBytes(s, ct.Marshal())
 		require.NoError(t, err)
 		require.Equal(t, ct, ct2)
-		_, got, err := s.Decapsulate(sks[1], ct2)
+		_, got, err := s.DecapsulateIndex(sks[1], ct2, 1)
 		require.NoError(t, err)
 		require.Equal(t, []byte("payload"), got)
 
@@ -150,4 +164,25 @@ func TestCiphertextMarshal(t *testing.T) {
 		_, err = CiphertextFromBytes(s, bad.Marshal())
 		require.ErrorIs(t, err, ErrMalformedCiphertext)
 	})
+}
+
+// The README specifies the encoding byte for byte: a three-entry map with
+// its text keys in canonical order.
+func TestCiphertextEncodingLayout(t *testing.T) {
+	c := &Ciphertext{
+		KEMCiphertexts: [][]byte{{0x01}},
+		DEKCiphertexts: [][]byte{{0x02}},
+		Envelope:       []byte{0x03},
+	}
+	want := []byte{0xa3}
+	want = append(want, 0x68)
+	want = append(want, "Envelope"...)
+	want = append(want, 0x41, 0x03)
+	want = append(want, 0x6e)
+	want = append(want, "DEKCiphertexts"...)
+	want = append(want, 0x81, 0x41, 0x02)
+	want = append(want, 0x6e)
+	want = append(want, "KEMCiphertexts"...)
+	want = append(want, 0x81, 0x41, 0x01)
+	require.Equal(t, want, c.Marshal())
 }
