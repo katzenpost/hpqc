@@ -96,9 +96,9 @@ let next = read_cap.position_at(writer.next()?.index())?;
 Encodings are byte compatible with the Go reference implementation,
 [github.com/katzenpost/hpqc](https://github.com/katzenpost/hpqc), and are
 checked against its shared test vectors. The registries hold Go's schemes
-under Go's names, in Go's order, but for `sntrup4591761` and
+under Go's names, in Go's order, except the deprecated `sntrup4591761` and
 `sntrup4591761-X448`: Streamlined NTRU Prime 4591^761 has no Rust crate this
-crate can wrap.
+crate can wrap, and Go plans to remove both.
 
 ## License
 

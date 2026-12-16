@@ -116,6 +116,9 @@ var kemLegs = map[string][]string{
 	"MLKEM1024-X448-CTIDH1024-mceliece348864": {"MLKEM1024", "x448", "ctidh1024", "mceliece348864"},
 	"sntrup761-X25519":                        {"x25519", "sntrup761"},
 	"sntrup761-X448":                          {"x448", "sntrup761"},
+	"X448-CTIDH1024-sntrup761-HQC128":         {"x448", "ctidh1024", "sntrup761", "HQC-128"},
+	"X448-CTIDH1024-sntrup761-HQC192":         {"x448", "ctidh1024", "sntrup761", "HQC-192"},
+	"X448-CTIDH1024-sntrup761-HQC256":         {"x448", "ctidh1024", "sntrup761", "HQC-256"},
 }
 
 func init() {
