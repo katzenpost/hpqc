@@ -138,6 +138,10 @@ fn build() -> Vec<Arc<dyn Scheme>> {
             mceliece[0].clone(),
         ],
     ));
+    #[cfg(all(feature = "ctidh", feature = "sntrup761"))]
+    schemes.extend(x448_ctidh1024_sntrup761_hqc());
+    #[cfg(feature = "frodo")]
+    schemes.extend(frodo_976_1344());
     schemes
 }
 
@@ -161,6 +165,51 @@ fn ctidh() -> Vec<Arc<dyn Scheme>> {
         #[cfg(feature = "ctidh512")]
         combiner("CTIDH512-X25519", [ctidh512, kem(Arc::new(X25519))]),
         combiner("CTIDH1024-X448", [ctidh1024, kem(Arc::new(X448))]),
+    ]
+}
+
+/// Go's four-leg hybrids of X448, CTIDH-1024, sntrup761 and each HQC level.
+#[cfg(all(feature = "ctidh", feature = "sntrup761"))]
+fn x448_ctidh1024_sntrup761_hqc() -> [Arc<dyn Scheme>; 3] {
+    use crate::nike::ctidh1024::Ctidh1024;
+
+    let x448: Arc<dyn Scheme> = Arc::new(NikeKem::new(Arc::new(X448)));
+    let ctidh1024: Arc<dyn Scheme> = Arc::new(NikeKem::new(Arc::new(Ctidh1024)));
+    let sntrup761: Arc<dyn Scheme> = Arc::new(Sntrup761);
+    let hybrid = |name: &str, hqc: Arc<dyn Scheme>| {
+        combiner(
+            name,
+            [x448.clone(), ctidh1024.clone(), sntrup761.clone(), hqc],
+        )
+    };
+    [
+        hybrid("X448-CTIDH1024-sntrup761-HQC128", Arc::new(Hqc128::new())),
+        hybrid("X448-CTIDH1024-sntrup761-HQC192", Arc::new(Hqc192::new())),
+        hybrid("X448-CTIDH1024-sntrup761-HQC256", Arc::new(Hqc256::new())),
+    ]
+}
+
+/// FrodoKEM-976-SHAKE and -1344-SHAKE, which Go registers after everything
+/// above, with their X448 hybrids and MLKEM1024-X448-FrodoKEM-1344-SHAKE.
+#[cfg(feature = "frodo")]
+fn frodo_976_1344() -> [Arc<dyn Scheme>; 5] {
+    use super::frodo::{Frodo976Shake, Frodo1344Shake};
+
+    let x448: Arc<dyn Scheme> = Arc::new(NikeKem::new(Arc::new(X448)));
+    let frodo976: Arc<dyn Scheme> = Arc::new(Frodo976Shake);
+    let frodo1344: Arc<dyn Scheme> = Arc::new(Frodo1344Shake);
+    [
+        frodo976.clone(),
+        frodo1344.clone(),
+        combiner("FrodoKEM-976-SHAKE-X448", [x448.clone(), frodo976]),
+        combiner(
+            "FrodoKEM-1344-SHAKE-X448",
+            [x448.clone(), frodo1344.clone()],
+        ),
+        combiner(
+            "MLKEM1024-X448-FrodoKEM-1344-SHAKE",
+            [Arc::new(MlKem1024::new()), x448, frodo1344],
+        ),
     ]
 }
 

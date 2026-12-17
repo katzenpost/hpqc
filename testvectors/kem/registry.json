@@ -467,6 +467,70 @@
       "ciphertext_size": 1848,
       "shared_secret_size": 32,
       "seed_size": 160
+    },
+    {
+      "name": "X448-CTIDH1024-sntrup761-HQC128",
+      "public_key_size": 3583,
+      "private_key_size": 4270,
+      "ciphertext_size": 5656,
+      "shared_secret_size": 32,
+      "seed_size": 128
+    },
+    {
+      "name": "X448-CTIDH1024-sntrup761-HQC192",
+      "public_key_size": 5856,
+      "private_key_size": 6551,
+      "ciphertext_size": 10201,
+      "shared_secret_size": 32,
+      "seed_size": 128
+    },
+    {
+      "name": "X448-CTIDH1024-sntrup761-HQC256",
+      "public_key_size": 8579,
+      "private_key_size": 9282,
+      "ciphertext_size": 15644,
+      "shared_secret_size": 32,
+      "seed_size": 128
+    },
+    {
+      "name": "FrodoKEM-976-SHAKE",
+      "public_key_size": 15632,
+      "private_key_size": 31296,
+      "ciphertext_size": 15744,
+      "shared_secret_size": 24,
+      "seed_size": 64
+    },
+    {
+      "name": "FrodoKEM-1344-SHAKE",
+      "public_key_size": 21520,
+      "private_key_size": 43088,
+      "ciphertext_size": 21632,
+      "shared_secret_size": 32,
+      "seed_size": 80
+    },
+    {
+      "name": "FrodoKEM-976-SHAKE-X448",
+      "public_key_size": 15688,
+      "private_key_size": 31352,
+      "ciphertext_size": 15800,
+      "shared_secret_size": 32,
+      "seed_size": 96
+    },
+    {
+      "name": "FrodoKEM-1344-SHAKE-X448",
+      "public_key_size": 21576,
+      "private_key_size": 43144,
+      "ciphertext_size": 21688,
+      "shared_secret_size": 32,
+      "seed_size": 112
+    },
+    {
+      "name": "MLKEM1024-X448-FrodoKEM-1344-SHAKE",
+      "public_key_size": 23144,
+      "private_key_size": 44776,
+      "ciphertext_size": 23256,
+      "shared_secret_size": 32,
+      "seed_size": 176
     }
   ]
 }

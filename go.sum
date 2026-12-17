@@ -20,6 +20,8 @@ github.com/katzenpost/circl v1.3.8-0.20260413165442-e2d217fd59f5 h1:n+9aUwSmnz97
 github.com/katzenpost/circl v1.3.8-0.20260413165442-e2d217fd59f5/go.mod h1:9KxLMK17ZLjofnmpVp4Sm315uIF3BAWHVk32EFDRicU=
 github.com/katzenpost/falcon v0.1.0 h1:+WkID41Y6CaWAQE3ijCIfZHu7eHHy8DvAFWCnrW1XDw=
 github.com/katzenpost/falcon v0.1.0/go.mod h1:HtOnkNvwpvTJ3fuXmy4BNw4A8Jg2QetpmkvOPOnOwyU=
+github.com/katzenpost/go-frodokem v0.0.0-20261217205450-d4d88b3f4f9a h1:czPV9yomFSqC5iqeaauixmUGQy19XdAfzRMdmMK5w2s=
+github.com/katzenpost/go-frodokem v0.0.0-20261217205450-d4d88b3f4f9a/go.mod h1:3N5ibXpQ4nIE12GfUlzpVzCb9crCp9Tzbn7+peGRHPw=
 github.com/katzenpost/sntrup4591761 v0.0.0-20231024131303-8755eb1986b8 h1:TsKxH0x2RUwf5rBw67k15bqVM3oVbexA9oaTZQLIy3Y=
 github.com/katzenpost/sntrup4591761 v0.0.0-20231024131303-8755eb1986b8/go.mod h1:Hmcrwom7jcEmGdo0CsyuJNnldPeyS+M07FuCbo7I8fw=
 github.com/katzenpost/sntrup761 v0.0.1 h1:NYCPHBu/xRvuRpvyWMVWqeWPvBb5jEHbj8YPGtAmeU0=
