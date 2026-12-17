@@ -20,8 +20,8 @@ github.com/katzenpost/circl v1.3.8-0.20260413165442-e2d217fd59f5 h1:n+9aUwSmnz97
 github.com/katzenpost/circl v1.3.8-0.20260413165442-e2d217fd59f5/go.mod h1:9KxLMK17ZLjofnmpVp4Sm315uIF3BAWHVk32EFDRicU=
 github.com/katzenpost/falcon v0.1.0 h1:+WkID41Y6CaWAQE3ijCIfZHu7eHHy8DvAFWCnrW1XDw=
 github.com/katzenpost/falcon v0.1.0/go.mod h1:HtOnkNvwpvTJ3fuXmy4BNw4A8Jg2QetpmkvOPOnOwyU=
-github.com/katzenpost/go-frodokem v0.0.0-20261217171808-31408ab847a6 h1:JYObO46iNyOwtrEBt3/8NxHZKlcfxHEKIFlxEwXvBIM=
-github.com/katzenpost/go-frodokem v0.0.0-20261217171808-31408ab847a6/go.mod h1:3N5ibXpQ4nIE12GfUlzpVzCb9crCp9Tzbn7+peGRHPw=
+github.com/katzenpost/go-frodokem v0.0.0-20261217205450-d4d88b3f4f9a h1:czPV9yomFSqC5iqeaauixmUGQy19XdAfzRMdmMK5w2s=
+github.com/katzenpost/go-frodokem v0.0.0-20261217205450-d4d88b3f4f9a/go.mod h1:3N5ibXpQ4nIE12GfUlzpVzCb9crCp9Tzbn7+peGRHPw=
 github.com/katzenpost/go-hqc v0.1.2-0.20261217204723-1df90a7ebfa1 h1:oEErF+rwg8xz1/45NsNC29Uv3vcJO1g/5IH0V9uWmxU=
 github.com/katzenpost/go-hqc v0.1.2-0.20261217204723-1df90a7ebfa1/go.mod h1:Q9RFt/SrZ6bLijTjKcPc/4nbixROxBqWuuXcq7gJTls=
 github.com/katzenpost/sntrup4591761 v0.0.0-20231024131303-8755eb1986b8 h1:TsKxH0x2RUwf5rBw67k15bqVM3oVbexA9oaTZQLIy3Y=
