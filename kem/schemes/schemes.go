@@ -265,7 +265,7 @@ var allSchemes = []kem.Scheme{
 
 	// Three legs: module-LWE, curve discrete log and quasi-cyclic syndrome
 	// decoding, so the hybrid holds if any one of those problems is hard.
-	// The HQC leg is spec v5.0 (go-hqc); its wire format changes with v5.1 / FIPS 207.
+	// The HQC leg is spec v5.1 (go-hqc); its wire format may change again with FIPS 207.
 	mustCombine(
 		"MLKEM768-X25519-HQC",
 		[]kem.Scheme{

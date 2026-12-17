@@ -24,7 +24,7 @@ import (
 	"github.com/katzenpost/circl/kem/mlkem/mlkem512"
 	circlmlkem768 "github.com/katzenpost/circl/kem/mlkem/mlkem768"
 	circlxwing "github.com/katzenpost/circl/kem/xwing"
-	gohqc "github.com/shurlinet/go-hqc"
+	gohqc "github.com/katzenpost/go-hqc"
 
 	"github.com/katzenpost/hpqc/kem"
 	"github.com/katzenpost/hpqc/kem/circlkem"

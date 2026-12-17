@@ -6,8 +6,8 @@ behind object-safe traits, so they can be composed and selected at runtime.
 - `nike`: X25519, X448, CTIDH-511/512/1024/2048 (highctidh, through the
   [highctidh-rs](https://github.com/katzenpost/highctidh-rs) crate, so a C
   compiler is needed), and a hybrid of any two NIKEs.
-- `kem`: ML-KEM-512/768/1024, HQC-128/192/256 (spec v5.0, as Go's
-  go-hqc), FrodoKEM-640-SHAKE (round 3), X-Wing, round-3 Kyber768, sntrup761,
+- `kem`: ML-KEM-512/768/1024, HQC-128/192/256 (spec v5.1, as Go's
+  go-hqc; through katzenpost's fork of hqc-kem), FrodoKEM-640-SHAKE (round 3), X-Wing, round-3 Kyber768, sntrup761,
   Classic McEliece, any NIKE as a KEM (hashed ElGamal), and a combiner of
   any number of KEMs.
 - `sign`: Ed25519, ML-DSA-44/65/87, a hybrid of any two signature schemes,

@@ -1,9 +1,10 @@
-//! HQC, wrapping the RustCrypto `hqc-kem` crate.
+//! HQC, wrapping the `hqc-kem` crate (katzenpost's fork of RustCrypto's).
 //!
-//! This is HQC as specified in v5.0.0 (2025-08-22), the version Go's
-//! `go-hqc` implements; FIPS 207 may change the encodings. A private key is
-//! the specification's secret key, which begins with the public key, and
-//! keys derive from a 32-byte seed as the specification's `KeyGen` does.
+//! This is HQC as specified in v5.1 (2026-11-09), as the v5.1.1 reference
+//! implements it and Go's `go-hqc` does; FIPS 207 may change the encodings.
+//! A private key is the specification's 32-byte decapsulation key, the seed
+//! `seed_kem` from which the key pair is re-derived, and `derive_key` uses
+//! the seed as that key, as the specification's `KeyGen` does.
 
 use core::fmt;
 use core::marker::PhantomData;
@@ -169,14 +170,36 @@ mod tests {
 
     #[test]
     fn sizes_match_go() {
-        let kem = Hqc128::new();
-        assert_eq!(
-            (
-                kem.public_key_size(),
-                kem.private_key_size(),
-                kem.ciphertext_size()
-            ),
-            (2241, 2321, 4433)
-        );
+        let schemes: [(&dyn Scheme, (usize, usize, usize)); 3] = [
+            (&Hqc128::new(), (2241, 32, 4433)),
+            (&Hqc192::new(), (4514, 32, 8978)),
+            (&Hqc256::new(), (7237, 32, 14421)),
+        ];
+        for (kem, sizes) in schemes {
+            assert_eq!(
+                (
+                    kem.public_key_size(),
+                    kem.private_key_size(),
+                    kem.ciphertext_size()
+                ),
+                sizes,
+                "{}",
+                kem.name()
+            );
+        }
+    }
+
+    /// In v5.1 the private key is the seed, so a derived key encodes as it.
+    #[test]
+    fn private_key_is_seed() {
+        let seed = [0x42u8; 32];
+        for kem in [
+            &Hqc128::new() as &dyn Scheme,
+            &Hqc192::new(),
+            &Hqc256::new(),
+        ] {
+            let sk = kem.derive_key(&seed).unwrap();
+            assert_eq!(&sk.to_bytes()[..], &seed[..], "{}", kem.name());
+        }
     }
 }
