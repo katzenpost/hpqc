@@ -10,6 +10,7 @@ import (
 
 	"github.com/katzenpost/circl/kem/frodo/frodo640shake"
 	"github.com/katzenpost/circl/kem/kyber/kyber768"
+	frodokem "github.com/katzenpost/go-frodokem"
 	"github.com/stretchr/testify/require"
 
 	"github.com/katzenpost/hpqc/kem"
@@ -17,17 +18,19 @@ import (
 	"github.com/katzenpost/hpqc/kem/mlkem768"
 )
 
-// Kyber768 and FrodoKEM draw exactly EncapsulationSeedSize bytes from
-// crypto/rand and run their deterministic encapsulation on them, so the
-// randomized path fed the same entropy is byte-identical to the
-// deterministic one. Classic McEliece is not tested this way: its
-// randomized path draws a rejection-sampling pool from crypto/rand while
-// its deterministic path expands the seed with the NIST DRBG, so the two
-// differ by design.
+// Kyber768 and FrodoKEM (circl's 640, go-frodokem's 976 and 1344) draw exactly
+// EncapsulationSeedSize bytes from crypto/rand and run their deterministic
+// encapsulation on them, so the randomized path fed the same entropy is
+// byte-identical to the deterministic one. Classic McEliece is not tested
+// this way: its randomized path draws a rejection-sampling pool from
+// crypto/rand while its deterministic path expands the seed with the NIST
+// DRBG, so the two differ by design.
 func TestEncapsulateRandomizedMatchesDeterministic(t *testing.T) {
 	for _, s := range []*circlkem.Scheme{
 		circlkem.FromCircl(kyber768.Scheme()).(*circlkem.Scheme),
 		circlkem.FromCircl(frodo640shake.Scheme()).(*circlkem.Scheme),
+		circlkem.FromCircl(frodokem.Scheme976SHAKE()).(*circlkem.Scheme),
+		circlkem.FromCircl(frodokem.Scheme1344SHAKE()).(*circlkem.Scheme),
 	} {
 		t.Run(s.Name(), func(t *testing.T) {
 			pk, sk, err := s.GenerateKeyPair()
