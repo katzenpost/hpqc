@@ -25,6 +25,8 @@ require github.com/katzenpost/sntrup761 v0.0.1
 
 require github.com/katzenpost/go-hqc v0.1.2-0.20261217204723-1df90a7ebfa1
 
+require github.com/katzenpost/go-frodokem v0.0.0-20261217171808-31408ab847a6
+
 require (
 	filippo.io/mldsa v0.0.0-20260215214346-43d0283efc3e
 	github.com/davecgh/go-spew v1.1.1 // indirect

@@ -17,6 +17,7 @@ import (
 	"github.com/katzenpost/circl/kem/mceliece/mceliece6960119f"
 	"github.com/katzenpost/circl/kem/mceliece/mceliece8192128"
 	"github.com/katzenpost/circl/kem/mceliece/mceliece8192128f"
+	frodokem "github.com/katzenpost/go-frodokem"
 
 	"github.com/katzenpost/hpqc/kem"
 	"github.com/katzenpost/hpqc/kem/adapter"
@@ -389,11 +390,47 @@ var allSchemes = []kem.Scheme{
 	),
 }
 
+// laterSchemes are appended after cgoSchemes, so that the schemes registered
+// before them keep their positions in All.
+var laterSchemes = []kem.Scheme{
+
+	// FrodoKEM-976-SHAKE and FrodoKEM-1344-SHAKE, round 3 (eFrodoKEM), as
+	// FrodoKEM-640-SHAKE above; from go-frodokem, as circl has only the
+	// 640 parameter set.
+	circlkem.FromCircl(frodokem.Scheme976SHAKE()),
+	circlkem.FromCircl(frodokem.Scheme1344SHAKE()),
+	mustCombine(
+		"FrodoKEM-976-SHAKE-X448",
+		[]kem.Scheme{
+			adapter.FromNIKE(x448.Scheme(rand.Reader)),
+			circlkem.FromCircl(frodokem.Scheme976SHAKE()),
+		},
+	),
+	mustCombine(
+		"FrodoKEM-1344-SHAKE-X448",
+		[]kem.Scheme{
+			adapter.FromNIKE(x448.Scheme(rand.Reader)),
+			circlkem.FromCircl(frodokem.Scheme1344SHAKE()),
+		},
+	),
+	// Three legs at category 5: module-LWE, curve discrete log and plain
+	// (unstructured) LWE, named like MLKEM1024-X448-HQC.
+	mustCombine(
+		"MLKEM1024-X448-FrodoKEM-1344-SHAKE",
+		[]kem.Scheme{
+			mlkem.Scheme1024(),
+			adapter.FromNIKE(x448.Scheme(rand.Reader)),
+			circlkem.FromCircl(frodokem.Scheme1344SHAKE()),
+		},
+	),
+}
+
 var allSchemeNames map[string]kem.Scheme
 
 func init() {
 	allSchemeNames = make(map[string]kem.Scheme)
 	allSchemes = append(allSchemes, cgoSchemes[:]...)
+	allSchemes = append(allSchemes, laterSchemes...)
 	for _, scheme := range allSchemes {
 		allSchemeNames[strings.ToLower(scheme.Name())] = scheme
 	}

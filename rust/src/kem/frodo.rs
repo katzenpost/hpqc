@@ -1,9 +1,11 @@
-//! FrodoKEM-640-SHAKE, wrapping the RustCrypto `frodo-kem` crate.
+//! FrodoKEM-640-SHAKE, -976-SHAKE and -1344-SHAKE, wrapping the RustCrypto
+//! `frodo-kem` crate.
 //!
-//! Go's circl implements round-3 FrodoKEM, which is what the ISO draft
-//! calls eFrodoKEM: no salt, a 16-byte shared secret. Keys use the
-//! specification's encodings, and derive from the 48 bytes `s || seedSE || z`
-//! as circl's `DeriveKeyPair` does.
+//! Go's circl (for 640) and go-frodokem (for 976 and 1344) implement
+//! round-3 FrodoKEM, which is what the ISO draft calls eFrodoKEM: no salt,
+//! and a shared secret of 16, 24 or 32 bytes. Keys use the specification's
+//! encodings, and derive from `s || seedSE || z` (48, 64 or 80 bytes) as
+//! Go's `DeriveKeyPair` does.
 
 use core::convert::Infallible;
 use core::fmt;
@@ -16,15 +18,23 @@ use crate::prelude::*;
 use crate::util::{check_len, downcast};
 use crate::{Error, Result, SecretBytes};
 
-const ALGORITHM: Algorithm = Algorithm::EphemeralFrodoKem640Shake;
-const SEED_SIZE: usize = 48;
-
+/// FrodoKEM-640-SHAKE.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Frodo640Shake;
 
+/// FrodoKEM-976-SHAKE.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Frodo976Shake;
+
+/// FrodoKEM-1344-SHAKE.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Frodo1344Shake;
+
+/// A public key of any of the parameter sets; a scheme rejects another's.
 #[derive(Clone)]
 pub struct PublicKey(pub EncryptionKey);
 
+/// A private key of any of the parameter sets; a scheme rejects another's.
 #[derive(Clone)]
 pub struct PrivateKey(pub DecryptionKey);
 
@@ -53,7 +63,9 @@ impl super::PrivateKey for PrivateKey {
 
     fn public_key(&self) -> Box<dyn super::PublicKey> {
         Box::new(PublicKey(
-            ALGORITHM.encryption_key_from_decryption_key(&self.0),
+            self.0
+                .algorithm()
+                .encryption_key_from_decryption_key(&self.0),
         ))
     }
 }
@@ -83,84 +95,145 @@ impl TryRng for Seed<'_> {
 
 impl TryCryptoRng for Seed<'_> {}
 
-impl super::Scheme for Frodo640Shake {
-    fn name(&self) -> &str {
-        "FrodoKEM-640-SHAKE"
-    }
-
-    fn public_key_size(&self) -> usize {
-        ALGORITHM.params().encryption_key_length
-    }
-
-    fn private_key_size(&self) -> usize {
-        ALGORITHM.params().decryption_key_length
-    }
-
-    fn ciphertext_size(&self) -> usize {
-        ALGORITHM.params().ciphertext_length
-    }
-
-    fn shared_secret_size(&self) -> usize {
-        ALGORITHM.params().shared_secret_length
-    }
-
-    fn seed_size(&self) -> usize {
-        SEED_SIZE
-    }
-
-    fn derive_key(&self, seed: &[u8]) -> Result<Box<dyn super::PrivateKey>> {
-        check_len(seed, SEED_SIZE)?;
-        let mut rng = Seed(seed);
-        let (_, dk) = ALGORITHM.generate_keypair(&mut rng);
-        assert!(rng.0.is_empty(), "frodo-kem reads the whole seed");
-        Ok(Box::new(PrivateKey(dk)))
-    }
-
-    fn encapsulate(
-        &self,
-        public_key: &dyn super::PublicKey,
-        rng: &mut dyn CryptoRng,
-    ) -> Result<(Vec<u8>, SecretBytes)> {
-        let pk: &PublicKey = downcast(public_key)?;
-        let (ct, ss) = ALGORITHM
-            .encapsulate_with_rng(&pk.0, rng)
-            .map_err(|_| Error::InvalidKey)?;
-        Ok((ct.value().to_vec(), Zeroizing::new(ss.value().to_vec())))
-    }
-
-    fn decapsulate(
-        &self,
-        private_key: &dyn super::PrivateKey,
-        ciphertext: &[u8],
-    ) -> Result<SecretBytes> {
-        let sk: &PrivateKey = downcast(private_key)?;
-        check_len(ciphertext, self.ciphertext_size())?;
-        let ct = ALGORITHM
-            .ciphertext_from_bytes(ciphertext)
-            .map_err(|_| Error::InvalidInput("FrodoKEM ciphertext"))?;
-        let (ss, mut mu) = ALGORITHM
-            .decapsulate(&sk.0, &ct)
-            .map_err(|_| Error::InvalidInput("FrodoKEM ciphertext"))?;
-        zeroize::Zeroize::zeroize(&mut mu);
-        Ok(Zeroizing::new(ss.value().to_vec()))
-    }
-
-    fn public_key_from_bytes(&self, bytes: &[u8]) -> Result<Box<dyn super::PublicKey>> {
-        check_len(bytes, self.public_key_size())?;
-        let ek = ALGORITHM
-            .encryption_key_from_bytes(bytes)
-            .map_err(|_| Error::InvalidKey)?;
-        Ok(Box::new(PublicKey(ek)))
-    }
-
-    fn private_key_from_bytes(&self, bytes: &[u8]) -> Result<Box<dyn super::PrivateKey>> {
-        check_len(bytes, self.private_key_size())?;
-        let dk = ALGORITHM
-            .decryption_key_from_bytes(bytes)
-            .map_err(|_| Error::InvalidKey)?;
-        Ok(Box::new(PrivateKey(dk)))
-    }
+/// The size of `s || seedSE || z`: two shared-secret lengths and the
+/// 16-byte `z`.
+fn seed_size(alg: Algorithm) -> usize {
+    2 * alg.params().shared_secret_length + 16
 }
+
+fn derive_key(alg: Algorithm, seed: &[u8]) -> Result<Box<dyn super::PrivateKey>> {
+    check_len(seed, seed_size(alg))?;
+    let mut rng = Seed(seed);
+    let (_, dk) = alg.generate_keypair(&mut rng);
+    assert!(rng.0.is_empty(), "frodo-kem reads the whole seed");
+    Ok(Box::new(PrivateKey(dk)))
+}
+
+fn encapsulate(
+    alg: Algorithm,
+    public_key: &dyn super::PublicKey,
+    rng: &mut dyn CryptoRng,
+) -> Result<(Vec<u8>, SecretBytes)> {
+    let pk: &PublicKey = downcast(public_key)?;
+    if pk.0.algorithm() != alg {
+        return Err(Error::InvalidKey);
+    }
+    let (ct, ss) = alg
+        .encapsulate_with_rng(&pk.0, rng)
+        .map_err(|_| Error::InvalidKey)?;
+    Ok((ct.value().to_vec(), Zeroizing::new(ss.value().to_vec())))
+}
+
+fn decapsulate(
+    alg: Algorithm,
+    private_key: &dyn super::PrivateKey,
+    ciphertext: &[u8],
+) -> Result<SecretBytes> {
+    let sk: &PrivateKey = downcast(private_key)?;
+    if sk.0.algorithm() != alg {
+        return Err(Error::InvalidKey);
+    }
+    check_len(ciphertext, alg.params().ciphertext_length)?;
+    let ct = alg
+        .ciphertext_from_bytes(ciphertext)
+        .map_err(|_| Error::InvalidInput("FrodoKEM ciphertext"))?;
+    let (ss, mut mu) = alg
+        .decapsulate(&sk.0, &ct)
+        .map_err(|_| Error::InvalidInput("FrodoKEM ciphertext"))?;
+    zeroize::Zeroize::zeroize(&mut mu);
+    Ok(Zeroizing::new(ss.value().to_vec()))
+}
+
+fn public_key_from_bytes(alg: Algorithm, bytes: &[u8]) -> Result<Box<dyn super::PublicKey>> {
+    check_len(bytes, alg.params().encryption_key_length)?;
+    let ek = alg
+        .encryption_key_from_bytes(bytes)
+        .map_err(|_| Error::InvalidKey)?;
+    Ok(Box::new(PublicKey(ek)))
+}
+
+fn private_key_from_bytes(alg: Algorithm, bytes: &[u8]) -> Result<Box<dyn super::PrivateKey>> {
+    check_len(bytes, alg.params().decryption_key_length)?;
+    let dk = alg
+        .decryption_key_from_bytes(bytes)
+        .map_err(|_| Error::InvalidKey)?;
+    Ok(Box::new(PrivateKey(dk)))
+}
+
+/// Implements `Scheme` for a parameter set: `scheme!(Scheme, algorithm, name)`.
+macro_rules! scheme {
+    ($scheme:ident, $alg:ident, $name:literal) => {
+        impl super::Scheme for $scheme {
+            fn name(&self) -> &str {
+                $name
+            }
+
+            fn public_key_size(&self) -> usize {
+                Algorithm::$alg.params().encryption_key_length
+            }
+
+            fn private_key_size(&self) -> usize {
+                Algorithm::$alg.params().decryption_key_length
+            }
+
+            fn ciphertext_size(&self) -> usize {
+                Algorithm::$alg.params().ciphertext_length
+            }
+
+            fn shared_secret_size(&self) -> usize {
+                Algorithm::$alg.params().shared_secret_length
+            }
+
+            fn seed_size(&self) -> usize {
+                seed_size(Algorithm::$alg)
+            }
+
+            fn derive_key(&self, seed: &[u8]) -> Result<Box<dyn super::PrivateKey>> {
+                derive_key(Algorithm::$alg, seed)
+            }
+
+            fn encapsulate(
+                &self,
+                public_key: &dyn super::PublicKey,
+                rng: &mut dyn CryptoRng,
+            ) -> Result<(Vec<u8>, SecretBytes)> {
+                encapsulate(Algorithm::$alg, public_key, rng)
+            }
+
+            fn decapsulate(
+                &self,
+                private_key: &dyn super::PrivateKey,
+                ciphertext: &[u8],
+            ) -> Result<SecretBytes> {
+                decapsulate(Algorithm::$alg, private_key, ciphertext)
+            }
+
+            fn public_key_from_bytes(&self, bytes: &[u8]) -> Result<Box<dyn super::PublicKey>> {
+                public_key_from_bytes(Algorithm::$alg, bytes)
+            }
+
+            fn private_key_from_bytes(&self, bytes: &[u8]) -> Result<Box<dyn super::PrivateKey>> {
+                private_key_from_bytes(Algorithm::$alg, bytes)
+            }
+        }
+    };
+}
+
+scheme!(
+    Frodo640Shake,
+    EphemeralFrodoKem640Shake,
+    "FrodoKEM-640-SHAKE"
+);
+scheme!(
+    Frodo976Shake,
+    EphemeralFrodoKem976Shake,
+    "FrodoKEM-976-SHAKE"
+);
+scheme!(
+    Frodo1344Shake,
+    EphemeralFrodoKem1344Shake,
+    "FrodoKEM-1344-SHAKE"
+);
 
 #[cfg(test)]
 mod tests {
@@ -170,19 +243,33 @@ mod tests {
     #[test]
     fn scheme() {
         super::super::check_scheme(&Frodo640Shake);
+        super::super::check_scheme(&Frodo976Shake);
+        super::super::check_scheme(&Frodo1344Shake);
     }
 
     #[test]
     fn sizes_match_go() {
-        let kem = Frodo640Shake;
-        assert_eq!(
+        let sizes = |kem: &dyn Scheme| {
             (
                 kem.public_key_size(),
                 kem.private_key_size(),
                 kem.ciphertext_size(),
-                kem.shared_secret_size()
-            ),
-            (9616, 19888, 9720, 16)
-        );
+                kem.shared_secret_size(),
+                kem.seed_size(),
+            )
+        };
+        assert_eq!(sizes(&Frodo640Shake), (9616, 19888, 9720, 16, 48));
+        assert_eq!(sizes(&Frodo976Shake), (15632, 31296, 15744, 24, 64));
+        assert_eq!(sizes(&Frodo1344Shake), (21520, 43088, 21632, 32, 80));
+    }
+
+    #[test]
+    fn rejects_other_parameter_sets_keys() {
+        let sk = Frodo976Shake.derive_key(&[1; 64]).unwrap();
+        let pk = sk.public_key();
+        let rng = &mut crate::util::rng();
+        assert!(Frodo1344Shake.encapsulate(pk.as_ref(), rng).is_err());
+        let ct = [0; 21632];
+        assert!(Frodo1344Shake.decapsulate(sk.as_ref(), &ct).is_err());
     }
 }
