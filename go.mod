@@ -25,7 +25,7 @@ require github.com/shurlinet/go-hqc v0.1.1
 
 require github.com/katzenpost/sntrup761 v0.0.1
 
-require github.com/katzenpost/go-frodokem v0.0.0-20261217171808-31408ab847a6
+require github.com/katzenpost/go-frodokem v0.0.0-20261217205450-d4d88b3f4f9a
 
 require (
 	filippo.io/mldsa v0.0.0-20260215214346-43d0283efc3e
