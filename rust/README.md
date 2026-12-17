@@ -6,8 +6,8 @@ behind object-safe traits, so they can be composed and selected at runtime.
 - `nike`: X25519, X448, CTIDH-511/512/1024/2048 (highctidh, through the
   [highctidh-rs](https://github.com/katzenpost/highctidh-rs) crate, so a C
   compiler is needed), and a hybrid of any two NIKEs.
-- `kem`: ML-KEM-512/768/1024, HQC-128/192/256 (spec v5.0, as Go's
-  go-hqc), FrodoKEM-640-SHAKE (round 3), X-Wing, round-3 Kyber768, sntrup761,
+- `kem`: ML-KEM-512/768/1024, HQC-128/192/256 (spec v5.1, as Go's
+  go-hqc; through katzenpost's fork of hqc-kem), FrodoKEM-640-SHAKE (round 3), X-Wing, round-3 Kyber768, sntrup761,
   Classic McEliece, any NIKE as a KEM (hashed ElGamal), and a combiner of
   any number of KEMs.
 - `sign`: Ed25519, ML-DSA-44/65/87, a hybrid of any two signature schemes,
@@ -96,9 +96,9 @@ let next = read_cap.position_at(writer.next()?.index())?;
 Encodings are byte compatible with the Go reference implementation,
 [github.com/katzenpost/hpqc](https://github.com/katzenpost/hpqc), and are
 checked against its shared test vectors. The registries hold Go's schemes
-under Go's names, in Go's order, but for `sntrup4591761` and
+under Go's names, in Go's order, except the deprecated `sntrup4591761` and
 `sntrup4591761-X448`: Streamlined NTRU Prime 4591^761 has no Rust crate this
-crate can wrap.
+crate can wrap, and Go plans to remove both.
 
 ## License
 

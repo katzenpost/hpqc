@@ -112,7 +112,7 @@ func TestKEMEncapDecap(t *testing.T) {
 	}
 }
 
-// The sizes pin the v5.0 HQC wire format; they are the sum of the three legs.
+// The sizes pin the v5.1 HQC wire format; they are the sum of the three legs.
 func TestMLKEM768X25519HQCSizes(t *testing.T) {
 	s := ByName("MLKEM768-X25519-HQC")
 	require.NotNil(t, s)

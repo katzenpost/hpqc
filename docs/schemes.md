@@ -35,7 +35,7 @@ RFC 3526) implements the NIKE interface but is not registered.
 | Primitive | Name | Security |
 |---|---|---|
 | ML-KEM, with round-3 Kyber's m ← H(m) pre-hash, which FIPS 203 omits; keys and ciphertexts are FIPS 203 compatible. X-Wing uses ML-KEM with the unhashed m. | `MLKEM512`, `MLKEM768`, `MLKEM1024` | post-quantum |
-| HQC, the three NIST parameter sets | `HQC-128`, `HQC-192`, `HQC-256` | post-quantum |
+| HQC spec v5.1 (reference v5.1.1), the three NIST parameter sets. A private key is the 32-byte seed. Pre-FIPS: the wire format may change again when FIPS 207 is published. | `HQC-128`, `HQC-192`, `HQC-256` | post-quantum |
 | FrodoKEM-640-SHAKE | `FrodoKEM-640-SHAKE` | post-quantum |
 | Classic McEliece | `mceliece348864`, `mceliece348864f`, `mceliece460896`, `mceliece460896f`, `mceliece6688128`, `mceliece6688128f`, `mceliece6960119`, `mceliece6960119f`, `mceliece8192128`, `mceliece8192128f` | post-quantum |
 | Streamlined NTRU Prime sntrup761, with implicit rejection | `sntrup761` | post-quantum |
@@ -45,7 +45,7 @@ RFC 3526) implements the NIKE interface but is not registered.
 | ML-KEM-1024 with X448 | `MLKEM1024-X448` | hybrid |
 | Kyber768 with X25519 | `Kyber768-X25519` | hybrid |
 | HQC with X25519, and HQC-256 with X448 | `HQC-128-X25519`, `HQC-192-X25519`, `HQC-256-X25519`, `HQC-256-X448` | hybrid |
-| ML-KEM-768, X25519 and HQC-128, three legs on three unrelated hardness assumptions. The HQC leg is spec v5.0 and its wire format will change when FIPS 207 (HQC v5.1) lands. | `MLKEM768-X25519-HQC` | hybrid |
+| ML-KEM-768, X25519 and HQC-128, three legs on three unrelated hardness assumptions. The HQC leg is spec v5.1 and its wire format may change again when FIPS 207 is published. | `MLKEM768-X25519-HQC` | hybrid |
 | FrodoKEM-640-SHAKE with X448 | `FrodoKEM-640-SHAKE-X448` | hybrid |
 | sntrup761 with X25519 or X448. Not OpenSSH's `sntrup761x25519-sha512`, see below. | `sntrup761-X25519`, `sntrup761-X448` | hybrid |
 | Round-1 NTRU Prime with X448, deprecated | `sntrup4591761-X448` | hybrid |

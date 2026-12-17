@@ -63,7 +63,7 @@
     {
       "name": "HQC-128",
       "public_key_size": 2241,
-      "private_key_size": 2321,
+      "private_key_size": 32,
       "ciphertext_size": 4433,
       "shared_secret_size": 32,
       "seed_size": 32
@@ -71,7 +71,7 @@
     {
       "name": "HQC-192",
       "public_key_size": 4514,
-      "private_key_size": 4602,
+      "private_key_size": 32,
       "ciphertext_size": 8978,
       "shared_secret_size": 32,
       "seed_size": 32
@@ -79,7 +79,7 @@
     {
       "name": "HQC-256",
       "public_key_size": 7237,
-      "private_key_size": 7333,
+      "private_key_size": 32,
       "ciphertext_size": 14421,
       "shared_secret_size": 32,
       "seed_size": 32
@@ -223,7 +223,7 @@
     {
       "name": "HQC-128-X25519",
       "public_key_size": 2273,
-      "private_key_size": 2353,
+      "private_key_size": 64,
       "ciphertext_size": 4465,
       "shared_secret_size": 32,
       "seed_size": 64
@@ -231,7 +231,7 @@
     {
       "name": "MLKEM768-X448-HQC",
       "public_key_size": 5754,
-      "private_key_size": 5906,
+      "private_key_size": 1336,
       "ciphertext_size": 10122,
       "shared_secret_size": 32,
       "seed_size": 128
@@ -239,7 +239,7 @@
     {
       "name": "MLKEM1024-X448-HQC",
       "public_key_size": 8861,
-      "private_key_size": 9021,
+      "private_key_size": 1720,
       "ciphertext_size": 16045,
       "shared_secret_size": 32,
       "seed_size": 128
@@ -263,7 +263,7 @@
     {
       "name": "HQC-192-X25519",
       "public_key_size": 4546,
-      "private_key_size": 4634,
+      "private_key_size": 64,
       "ciphertext_size": 9010,
       "shared_secret_size": 32,
       "seed_size": 64
@@ -271,7 +271,7 @@
     {
       "name": "HQC-256-X25519",
       "public_key_size": 7269,
-      "private_key_size": 7365,
+      "private_key_size": 64,
       "ciphertext_size": 14453,
       "shared_secret_size": 32,
       "seed_size": 64
@@ -279,7 +279,7 @@
     {
       "name": "HQC-256-X448",
       "public_key_size": 7293,
-      "private_key_size": 7389,
+      "private_key_size": 88,
       "ciphertext_size": 14477,
       "shared_secret_size": 32,
       "seed_size": 64
@@ -287,7 +287,7 @@
     {
       "name": "MLKEM768-X25519-HQC",
       "public_key_size": 3457,
-      "private_key_size": 3601,
+      "private_key_size": 1312,
       "ciphertext_size": 5553,
       "shared_secret_size": 32,
       "seed_size": 128
@@ -467,6 +467,30 @@
       "ciphertext_size": 1848,
       "shared_secret_size": 32,
       "seed_size": 160
+    },
+    {
+      "name": "X448-CTIDH1024-sntrup761-HQC128",
+      "public_key_size": 3583,
+      "private_key_size": 1981,
+      "ciphertext_size": 5656,
+      "shared_secret_size": 32,
+      "seed_size": 128
+    },
+    {
+      "name": "X448-CTIDH1024-sntrup761-HQC192",
+      "public_key_size": 5856,
+      "private_key_size": 1981,
+      "ciphertext_size": 10201,
+      "shared_secret_size": 32,
+      "seed_size": 128
+    },
+    {
+      "name": "X448-CTIDH1024-sntrup761-HQC256",
+      "public_key_size": 8579,
+      "private_key_size": 1981,
+      "ciphertext_size": 15644,
+      "shared_secret_size": 32,
+      "seed_size": 128
     }
   ]
 }

@@ -705,9 +705,8 @@ dependencies = [
 
 [[package]]
 name = "hqc-kem"
-version = "0.1.0-rc.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3670c85d01e75ce135a5109d23a8c717db8413526f3aa1cc2a1e8568f32e3411"
+version = "0.1.0-rc.3"
+source = "git+https://github.com/katzenpost/KEMs?rev=f38e2f7708cb4e2d032a0b798bf0f8eba664c36e#f38e2f7708cb4e2d032a0b798bf0f8eba664c36e"
 dependencies = [
  "ctutils",
  "rand",
