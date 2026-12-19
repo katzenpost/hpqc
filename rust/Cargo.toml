@@ -10,7 +10,7 @@ keywords = ["cryptography", "post-quantum", "kem", "hybrid", "signature"]
 categories = ["cryptography"]
 
 [features]
-default = ["std", "bacap", "voucher", "kem", "ctidh", "ctidh511", "ctidh512", "ctidh2048", "frodo", "mceliece", "sntrup761"]
+default = ["std", "bacap", "voucher", "kem", "kdr", "ctidh", "ctidh511", "ctidh512", "ctidh2048", "frodo", "mceliece", "sntrup761"]
 # The dependencies' std and default features, as before the crate was no_std.
 std = [
     "aes-gcm-siv/default",
@@ -29,6 +29,8 @@ kem = [
     "dep:ml-kem",
     "dep:x-wing",
 ]
+# The KEM double ratchet, protocols::kdr.
+kdr = ["kem"]
 # CTIDH-1024 through highctidh's C library.
 ctidh = ["dep:highctidh"]
 # The other CTIDH field sizes.
@@ -88,6 +90,10 @@ required-features = ["voucher"]
 [[test]]
 name = "kem_vectors"
 required-features = ["kem", "ctidh"]
+
+[[test]]
+name = "kdr_vectors"
+required-features = ["kdr"]
 
 [[test]]
 name = "mlkem_vectors"
