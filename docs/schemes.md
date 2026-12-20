@@ -143,12 +143,15 @@ The Rust registries are `hpqc::nike::schemes`, `hpqc::kem::schemes`,
 |---|---|
 | NIKE | `x25519`, `x448` |
 | KEM | `x25519`, `x448`, `MLKEM512`, `MLKEM768`, `MLKEM1024`, each ML-KEM with `-X25519`, `MLKEM1024-X448`, the ten Classic McEliece parameter sets, each with `-X25519` |
-| Signature | `Ed25519`, `ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`, each ML-DSA with `-Ed25519` |
+| Signature | `Ed25519`, `ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`, each ML-DSA with `-Ed25519`, `Falcon-padded-512`, `Falcon-padded-1024`, each Falcon with `-Ed25519` |
 | AEAD | `XChaCha20-Poly1305`, `ChaCha20-Poly1305`, `AES-256-GCM-SIV` |
 | Hash | `BLAKE2b-256`, `BLAKE2b-512`, `SHA-256`, `SHA-512`, `SHA-512/256`, `SHA3-256`, `SHA3-512` |
 | Password KDF | `Argon2id` |
 
-The Rust encodings are byte compatible with Go's.
+The Rust encodings are byte compatible with Go's. Rust derives Falcon keys
+from a seed, and so the Falcon hybrids' too; Go cannot, as PQClean has no
+seeded key generation, and its `DeriveKey` panics. Go reads and uses the keys
+Rust derives.
 
 The AEAD, hash and password KDF registries are Rust only for now; Go has
 no counterparts yet.

@@ -2,6 +2,8 @@
 
 pub mod blinded_ed25519;
 pub mod ed25519;
+#[cfg(feature = "falcon")]
+pub mod falcon;
 pub mod hybrid;
 pub mod mldsa;
 pub mod schemes;

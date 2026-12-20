@@ -154,6 +154,8 @@ func (s *scheme) Verify(pk sign.PublicKey, message, signature []byte, opts *sign
 func (s *scheme) DeriveKey(seed []byte) (sign.PublicKey, sign.PrivateKey) {
 	// PQClean's Falcon API does not expose a seeded keygen entry
 	// point. Sphincs+ presents the same limitation in this tree.
+	// hpqc's Rust implementation derives Falcon keys from a seed;
+	// they are ordinary Falcon keys, which this package reads.
 	panic("DeriveKey not implemented for Falcon")
 }
 
