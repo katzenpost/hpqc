@@ -52,22 +52,23 @@ argon2 = { version = "0.6.0", default-features = false, features = ["alloc", "ze
 blake2b_simd = { version = "1.0.5", default-features = false }
 chacha20poly1305 = { version = "0.11.0", default-features = false, features = ["alloc"] }
 crypto_secretbox = { version = "0.1.1", default-features = false, features = ["alloc", "salsa20"] }
-curve25519-dalek = "5.0.0"
+curve25519-dalek = "5.1.0"
 ed25519-dalek = "3.0.0"
 # fpemu: integer floating point, constant time and the same keys on every platform.
 falcon-rs = { version = "0.3.1", default-features = false, features = ["fpemu"], optional = true }
-frodo-kem = { version = "0.1.0", default-features = false, features = ["efrodo640shake", "efrodo976shake", "efrodo1344shake"], optional = true }
+frodo-kem = { version = "0.2.0", default-features = false, features = ["efrodo640shake", "efrodo976shake", "efrodo1344shake"], optional = true }
 highctidh = { git = "https://github.com/katzenpost/highctidh-rs", rev = "bda8ea789ef144a1740141cd6dc26ae5ba597cac", default-features = false, optional = true }
 # katzenpost's fork of RustCrypto hqc-kem, at HQC v5.1.1, until v5.1 lands upstream.
 hqc-kem = { git = "https://github.com/katzenpost/KEMs", rev = "f38e2f7708cb4e2d032a0b798bf0f8eba664c36e", default-features = false, features = ["kgen", "ecap", "dcap"], optional = true }
-libcrux-ml-kem = { version = "0.0.12", default-features = false, features = ["kyber", "mlkem768"], optional = true }
+libcrux-ml-kem = { version = "0.0.13", default-features = false, features = ["kyber", "mlkem768"], optional = true }
 ml-dsa = { version = "0.1.1", default-features = false, features = ["alloc", "rand_core", "zeroize"] }
 ml-kem = { version = "0.3.2", features = ["zeroize"], optional = true }
 once_cell = { version = "1.21", default-features = false, features = ["alloc", "race"] }
 pq-mceliece = { version = "0.3.0", default-features = false, features = ["nist", "keygen", "encapsulate", "decapsulate"], optional = true }
 rand_core = "0.10"
 sha2 = "0.11.1"
-sha3 = "0.11.0"
+sha3 = "0.12.0"
+shake = "0.1.0"
 sntrup761 = { version = "0.4.0", optional = true }
 subtle = { version = "2.6.1", default-features = false, features = ["i128"] }
 x25519-dalek = { version = "3.0.0", features = ["static_secrets"] }

@@ -10,7 +10,7 @@
 use core::convert::Infallible;
 use core::fmt;
 
-use frodo_kem::{Algorithm, DecryptionKey, EncryptionKey};
+use frodo_kem::dynamic::{Algorithm, DecryptionKey, EncryptionKey};
 use rand_core::{CryptoRng, TryCryptoRng, TryRng};
 use zeroize::Zeroizing;
 
@@ -65,7 +65,8 @@ impl super::PrivateKey for PrivateKey {
         Box::new(PublicKey(
             self.0
                 .algorithm()
-                .encryption_key_from_decryption_key(&self.0),
+                .encryption_key_from_decryption_key(&self.0)
+                .expect("a FrodoKEM private key"),
         ))
     }
 }
@@ -104,7 +105,7 @@ fn seed_size(alg: Algorithm) -> usize {
 fn derive_key(alg: Algorithm, seed: &[u8]) -> Result<Box<dyn super::PrivateKey>> {
     check_len(seed, seed_size(alg))?;
     let mut rng = Seed(seed);
-    let (_, dk) = alg.generate_keypair(&mut rng);
+    let (dk, _) = alg.generate_keypair_from_rng(&mut rng);
     assert!(rng.0.is_empty(), "frodo-kem reads the whole seed");
     Ok(Box::new(PrivateKey(dk)))
 }
@@ -137,10 +138,9 @@ fn decapsulate(
     let ct = alg
         .ciphertext_from_bytes(ciphertext)
         .map_err(|_| Error::InvalidInput("FrodoKEM ciphertext"))?;
-    let (ss, mut mu) = alg
+    let ss = alg
         .decapsulate(&sk.0, &ct)
         .map_err(|_| Error::InvalidInput("FrodoKEM ciphertext"))?;
-    zeroize::Zeroize::zeroize(&mut mu);
     Ok(Zeroizing::new(ss.value().to_vec()))
 }
 
