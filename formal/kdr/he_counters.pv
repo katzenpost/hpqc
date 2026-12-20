@@ -1,0 +1,6 @@
+(* KDR v1, header encryption: the counters are hidden. A1_1 carries
+   (pn, n) = (0, 1) on the left and (2, 0) on the right, and the attacker
+   must not tell which. No state or RNG leaks: they expose header keys.
+   Run: proverif -lib kdr he_counters.pv *)
+
+process ! Session(true, NONE, false, choice[c0, c2], choice[c1, c0], false)

@@ -1,0 +1,49 @@
+(* KDR v1 healing, plain headers, scenario B_SKIP:
+   B after A1_1 arrived first, A1_0's key stored as skipped (B P1). For each later message T:
+     S  T is secret if every delivery before T was passive
+     S* T is secret against an active attacker
+     U  T is authentic if every delivery before T was passive
+     U* T is authentic against an active attacker
+   Run: proverif -lib kdr heal_b_skip_plain.pv *)
+
+(* A1_0 *)
+query s: session, m: bitstring; event(Sent(B_SKIP, s, A1_0, m)) && attacker(m) ==>
+  event(Active(B_SKIP, s, A1_1)).
+query s: session, m: bitstring; event(Sent(B_SKIP, s, A1_0, m)) && attacker(m).
+query s: session, m: bitstring; event(Recv(B_SKIP, s, A1_0, m)) ==> event(Sent(B_SKIP, s, A1_0, m)) ||
+  event(Active(B_SKIP, s, A1_1)).
+query s: session, m: bitstring; event(Recv(B_SKIP, s, A1_0, m)) ==> event(Sent(B_SKIP, s, A1_0, m)).
+
+(* B1_0 *)
+query s: session, m: bitstring; event(Sent(B_SKIP, s, B1_0, m)) && attacker(m) ==>
+  event(Active(B_SKIP, s, A1_0)) || event(Active(B_SKIP, s, A1_1)).
+query s: session, m: bitstring; event(Sent(B_SKIP, s, B1_0, m)) && attacker(m).
+query s: session, m: bitstring; event(Recv(B_SKIP, s, B1_0, m)) ==> event(Sent(B_SKIP, s, B1_0, m)) ||
+  event(Active(B_SKIP, s, A1_0)) || event(Active(B_SKIP, s, A1_1)).
+query s: session, m: bitstring; event(Recv(B_SKIP, s, B1_0, m)) ==> event(Sent(B_SKIP, s, B1_0, m)).
+
+(* A2_0 *)
+query s: session, m: bitstring; event(Sent(B_SKIP, s, A2_0, m)) && attacker(m) ==>
+  event(Active(B_SKIP, s, A1_0)) || event(Active(B_SKIP, s, A1_1)) || event(Active(B_SKIP, s, B1_0)).
+query s: session, m: bitstring; event(Sent(B_SKIP, s, A2_0, m)) && attacker(m).
+query s: session, m: bitstring; event(Recv(B_SKIP, s, A2_0, m)) ==> event(Sent(B_SKIP, s, A2_0, m)) ||
+  event(Active(B_SKIP, s, A1_0)) || event(Active(B_SKIP, s, A1_1)) || event(Active(B_SKIP, s, B1_0)).
+query s: session, m: bitstring; event(Recv(B_SKIP, s, A2_0, m)) ==> event(Sent(B_SKIP, s, A2_0, m)).
+
+(* B2_0 *)
+query s: session, m: bitstring; event(Sent(B_SKIP, s, B2_0, m)) && attacker(m) ==>
+  event(Active(B_SKIP, s, A1_0)) || event(Active(B_SKIP, s, A1_1)) || event(Active(B_SKIP, s, B1_0)) || event(Active(B_SKIP, s, A2_0)).
+query s: session, m: bitstring; event(Sent(B_SKIP, s, B2_0, m)) && attacker(m).
+query s: session, m: bitstring; event(Recv(B_SKIP, s, B2_0, m)) ==> event(Sent(B_SKIP, s, B2_0, m)) ||
+  event(Active(B_SKIP, s, A1_0)) || event(Active(B_SKIP, s, A1_1)) || event(Active(B_SKIP, s, B1_0)) || event(Active(B_SKIP, s, A2_0)).
+query s: session, m: bitstring; event(Recv(B_SKIP, s, B2_0, m)) ==> event(Sent(B_SKIP, s, B2_0, m)).
+
+(* A3_0 *)
+query s: session, m: bitstring; event(Sent(B_SKIP, s, A3_0, m)) && attacker(m) ==>
+  event(Active(B_SKIP, s, A1_0)) || event(Active(B_SKIP, s, A1_1)) || event(Active(B_SKIP, s, B1_0)) || event(Active(B_SKIP, s, A2_0)) || event(Active(B_SKIP, s, B2_0)).
+query s: session, m: bitstring; event(Sent(B_SKIP, s, A3_0, m)) && attacker(m).
+query s: session, m: bitstring; event(Recv(B_SKIP, s, A3_0, m)) ==> event(Sent(B_SKIP, s, A3_0, m)) ||
+  event(Active(B_SKIP, s, A1_0)) || event(Active(B_SKIP, s, A1_1)) || event(Active(B_SKIP, s, B1_0)) || event(Active(B_SKIP, s, A2_0)) || event(Active(B_SKIP, s, B2_0)).
+query s: session, m: bitstring; event(Recv(B_SKIP, s, A3_0, m)) ==> event(Sent(B_SKIP, s, A3_0, m)).
+
+process ! Session(false, B_SKIP, false, c0, c1, true)

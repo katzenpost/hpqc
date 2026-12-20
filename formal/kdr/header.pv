@@ -1,0 +1,13 @@
+(* KDR v1 without state compromise: secrecy of the header pk and ct.
+   Run: proverif -lib kdr header.pv *)
+
+(* With header encryption the pk and ct a header carries stay unknown. *)
+query s: session, p: pos, pk: pkey, ct: bitstring;
+  event(SentHdr(NONE, true, s, p, pk, ct)) && attacker(pk).
+query s: session, p: pos, pk: pkey, ct: bitstring;
+  event(SentHdr(NONE, true, s, p, pk, ct)) && attacker(ct).
+(* Check, expected false: with plain headers the pk is public. *)
+query s: session, p: pos, pk: pkey, ct: bitstring;
+  event(SentHdr(NONE, false, s, p, pk, ct)) && attacker(pk).
+
+process ( ! Session(false, NONE, false, c0, c1, false) ) | ( ! Session(true, NONE, false, c0, c1, false) )

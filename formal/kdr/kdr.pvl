@@ -1,0 +1,446 @@
+(* KEM double ratchet (KDR v1): the protocol, shared by the .pv files here. Follows
+   rust/src/protocols/kdr.rs and docs/kdr.md; see
+   README.md for what is abstracted. *)
+
+free c: channel.
+
+type key.        (* 32-byte secrets: SK, rk, ck, mk, hk, ss, hedge input r *)
+type skey.       (* KEM private key *)
+type pkey.       (* KEM public key *)
+type coins.      (* BLAKE2Xb stream an encapsulation reads *)
+type nonce.
+type cnt.        (* u32 counters pn, n *)
+type session.    (* session tag, only in events *)
+type pos.        (* script position of a message *)
+type pt.         (* script point of a state leak *)
+type party.
+type scen.       (* compromise scenario of a session *)
+
+(* ---- primitives ---- *)
+
+(* HKDF(ikm, salt, info) over HMAC-BLAKE2b-512; okm split into 32-byte parts *)
+fun hkdf(key, key, bitstring): bitstring.
+fun o1(bitstring): key.
+fun o2(bitstring): key.
+fun o3(bitstring): key.
+fun onon(bitstring): nonce.          (* the 12 bytes after o1 in KDF_MK *)
+const zero_salt: key.                (* empty salt = 64 zero bytes *)
+
+(* PRF(k, x): keyed BLAKE2b-256 *)
+fun prf(key, bitstring): key.
+const b01, b02: bitstring.
+
+(* KEM: one IND-CCA KEM. Decapsulation of a ciphertext not made for the key
+   fails here; ML-KEM instead returns an implicit-rejection secret, which no
+   one else can compute, so the body under it fails to open either way. *)
+fun kpk(skey): pkey.
+fun derive(key): skey.               (* K.DeriveKey(seed) *)
+fun xof(key): coins.                 (* BLAKE2Xb seeded with okm[SEED_LEN:] *)
+fun enc_ct(pkey, coins): bitstring.
+fun enc_ss(pkey, coins): key.
+fun decaps(skey, bitstring): key
+reduc forall sk: skey, r: coins; decaps(sk, enc_ct(kpk(sk), r)) = enc_ss(kpk(sk), r).
+
+(* AEAD (AES-256-GCM-SIV), ideal *)
+fun aead_enc(key, nonce, bitstring, bitstring): bitstring.
+fun aead_dec(key, nonce, bitstring, bitstring): bitstring
+reduc forall k: key, n: nonce, m: bitstring, ad: bitstring;
+  aead_dec(k, n, aead_enc(k, n, m, ad), ad) = m.
+
+(* ---- constants ---- *)
+
+const L_init, L_root, L_message, L_hedge, L_header: bitstring.
+const SUITE_ID: bitstring.
+const he0, he1: bitstring.           (* u8(he) *)
+const v01: bitstring.                (* header version 0x01 *)
+const c0, c1, c2: cnt.
+const none: key [data].              (* an absent state field *)
+
+const A1_0, A1_1, B1_0, A2_0, B2_0, A3_0: pos.
+const P0, P1, P2, P3, P4, P5: pt.
+const pA, pB: party.
+
+(* ---- compromise scenarios ----
+
+   Every session runs in one scenario, which fixes the states it leaks:
+   allow(sc, party, Pk) is true when that party's whole state at point Pk
+   goes to the attacker (points are listed with the parties below). A
+   leak is a snapshot: the state at that point only.
+
+     NONE      nothing leaks
+     BADRNG    nothing leaks, and every ratchet draw r is public
+     FS_x      every state of both parties after each has processed x
+     A_MID     A mid-chain, between A1_0 and A1_1 (A P1)
+     A_PRE     A right before its A2 turn, after A1_1 (A P2)
+     A_POST    A right after its A2 turn, keys drawn, A2_0 not sent (A P3)
+     B_POST    B right after its B1 turn, B1_0 not sent (B P1)
+     B_PRE     B right before its B2 turn, after B1_0 (B P3)
+     BOTH_PRE  A_PRE and B_PRE together (A P2, B P3)
+     B_SKIP    B receives A1_1 before A1_0 and leaks while A1_0's key is
+               stored as skipped (B P1, out-of-order session)
+     REPEAT    A twice: mid-chain (A P1) and after A2_0 (A P4)
+
+   Compromise is fixed per scenario, and not chosen by the attacker and
+   recorded with events, because events named in a query stay in every
+   clause: facts about a key held in several states were derived once per
+   subset of those leak events, and resolution did not finish. *)
+
+const NONE, BADRNG, FS_A1_0, FS_A1_1, FS_B1_0, FS_A2_0, FS_B2_0,
+      A_MID, A_PRE, A_POST, B_POST, B_PRE, BOTH_PRE, B_SKIP, REPEAT: scen.
+
+fun allow(scen, party, pt): bool
+reduc allow(FS_A1_0, pA, P1) = true otherwise allow(FS_A1_0, pA, P2) = true otherwise allow(FS_A1_0, pA, P3) = true otherwise
+      allow(FS_A1_0, pA, P4) = true otherwise allow(FS_A1_0, pA, P5) = true otherwise
+      allow(FS_A1_0, pB, P1) = true otherwise allow(FS_A1_0, pB, P2) = true otherwise allow(FS_A1_0, pB, P3) = true otherwise
+      allow(FS_A1_0, pB, P4) = true otherwise allow(FS_A1_0, pB, P5) = true otherwise
+      allow(FS_A1_1, pA, P2) = true otherwise allow(FS_A1_1, pA, P3) = true otherwise allow(FS_A1_1, pA, P4) = true otherwise
+      allow(FS_A1_1, pA, P5) = true otherwise
+      allow(FS_A1_1, pB, P2) = true otherwise allow(FS_A1_1, pB, P3) = true otherwise allow(FS_A1_1, pB, P4) = true otherwise
+      allow(FS_A1_1, pB, P5) = true otherwise
+      allow(FS_B1_0, pA, P3) = true otherwise allow(FS_B1_0, pA, P4) = true otherwise allow(FS_B1_0, pA, P5) = true otherwise
+      allow(FS_B1_0, pB, P3) = true otherwise allow(FS_B1_0, pB, P4) = true otherwise allow(FS_B1_0, pB, P5) = true otherwise
+      allow(FS_A2_0, pA, P4) = true otherwise allow(FS_A2_0, pA, P5) = true otherwise
+      allow(FS_A2_0, pB, P4) = true otherwise allow(FS_A2_0, pB, P5) = true otherwise
+      allow(FS_B2_0, pA, P5) = true otherwise allow(FS_B2_0, pB, P5) = true otherwise
+      allow(A_MID, pA, P1) = true otherwise
+      allow(A_PRE, pA, P2) = true otherwise
+      allow(A_POST, pA, P3) = true otherwise
+      allow(B_POST, pB, P1) = true otherwise
+      allow(B_PRE, pB, P3) = true otherwise
+      allow(BOTH_PRE, pA, P2) = true otherwise allow(BOTH_PRE, pB, P3) = true otherwise
+      allow(B_SKIP, pB, P1) = true otherwise
+      allow(REPEAT, pA, P1) = true otherwise allow(REPEAT, pA, P4) = true
+otherwise forall sc: scen, p: party, k: pt; allow(sc, p, k) = false.
+
+
+
+(* ---- events ---- *)
+
+event Sent(scen, session, pos, bitstring).         (* plaintext sent at pos *)
+event Recv(scen, session, pos, bitstring).         (* plaintext accepted at pos *)
+event SentHdr(scen, bool, session, pos, pkey, bitstring). (* pk and ct of the header at pos *)
+event Active(scen, session, pos).                  (* the attacker delivered pos *)
+event DoneA(scen, session).
+event DoneB(scen, session).
+
+(* ---- key derivation (docs/kdr.md section 2) ---- *)
+
+letfun heflag(he: bool) = if he then he1 else he0.
+
+(* KDF_INIT(SK, AD, he) = RK0 || HKA || NHKB *)
+letfun kdf_init(sk: key, ad: bitstring, he: bool) =
+  let okm = hkdf(sk, zero_salt, (L_init, SUITE_ID, heflag(he), ad)) in
+  (o1(okm), o2(okm), o3(okm)).
+
+(* KDF_RK(rk, ss) = rk' || ck || nhk *)
+letfun kdf_rk(rk: key, ss: key) =
+  let okm = hkdf(ss, rk, L_root) in
+  (o1(okm), o2(okm), o3(okm)).
+
+(* RATCHET_KEYS(rk, pk_peer, r) = (sk, ct, ss), hedged with rk.
+   With a working RNG, r is fresh, secret and used only here, so
+   HKDF(r, rk, hedge) is itself a fresh secret: it is the fresh name g.
+   Writing the HKDF there makes resolution loop: after a state leak the
+   attacker can feed a step its own output ct, encapsulated to the leaked
+   pk, and each round nests rk in the next ct. With a failed RNG (r
+   public) the exact HKDF is kept, which is where the hedge matters. *)
+letfun ratchet_keys(badrng: bool, rk: key, pk: pkey, r: key, g: bitstring) =
+  let okm = if badrng then hkdf(r, rk, L_hedge) else g in
+  let co = xof(o2(okm)) in
+  (derive(o1(okm)), enc_ct(pk, co), enc_ss(pk, co)).
+
+(* header, sealed with header encryption *)
+letfun seal_hdr(he: bool, hk: key, ad: bitstring, hdr: bitstring, nh: nonce) =
+  if he then (nh, aead_enc(hk, nh, hdr, (L_header, ad))) else hdr.
+
+letfun open_hdr(he: bool, hk: key, ad: bitstring, hf: bitstring) =
+  if he then
+    (let (nh: nonce, sealed: bitstring) = hf in aead_dec(hk, nh, sealed, (L_header, ad)))
+  else hf.
+
+(* message = hf || AEAD(KDF_MK(mk), m, aad = lp(AD) || hf), mk from KDF_CK(ck) *)
+letfun seal_msg(ad: bitstring, hf: bitstring, ck: key, m: bitstring) =
+  let okm = hkdf(prf(ck, b01), zero_salt, L_message) in
+  (hf, aead_enc(o1(okm), onon(okm), m, (ad, hf))).
+
+letfun open_mk(ad: bitstring, hf: bitstring, mk: key, body: bitstring) =
+  let okm = hkdf(mk, zero_salt, L_message) in
+  aead_dec(o1(okm), onon(okm), body, (ad, hf)).
+
+letfun open_body(ad: bitstring, hf: bitstring, ck: key, body: bitstring) =
+  open_mk(ad, hf, prf(ck, b01), body).
+
+(* ---- the parties ----
+
+   One session is a fixed script of five sending chains and four
+   receive-side ratchet steps (A sends first, then the turns alternate):
+
+     A: A1_0 A1_1    B: B1_0    A: A2_0    B: B2_0    A: A3_0
+
+   A1_1 is the one message in an existing chain (decrypt path 2); every
+   other message starts a chain (path 3, a KEM ratchet step).
+   Delivery is in order, except that B may take the A1 chain out of order
+   (A1_1, then A1_0 under the skipped key, BobOutOfOrder). No other key is
+   ever skipped, so pn is never checked: P.skip(pn) only stores keys of
+   the old chain.
+
+   Every message goes out on the public channel c and on a private
+   channel ch<pos> to its receiver. The receiver reads ch<pos> only: the
+   honest message arrives there, and Fwd copies anything the attacker
+   sends on c into it, recording Active(sc, s, pos). A message delivered
+   without an Active event is the one its sender sent.
+
+   Leaks: at each point Pk a parallel branch outputs the party's whole
+   state (rk, sk_self, cks, ckr, hks, hkr, nhks, nhkr) when the scenario
+   allows it. Points are numbered in each party's own order:
+
+     A: P0 init, P1 sent A1_0, P2 sent A1_1, P3 received B1_0 (step),
+        P4 sent A2_0, P5 received B2_0 (step)
+     B: P0 init, P1 received A1_0 (step), P2 received A1_1, P3 sent B1_0,
+        P4 received A2_0 (step), P5 sent B2_0
+     (out of order: P1 received A1_1 (step, A1_0's key stored), P2 received
+     A1_0)
+
+   A point after a step comes after the new key pair is drawn: a leak
+   there gives the key pair the next message will carry.
+
+   (pnA11, nA11) are the counters A1_1 carries, (c0, c1) in the protocol;
+   he_counters.pv swaps them with choice. badrng is true exactly in the
+   BADRNG scenario.
+
+   Fresh names are written new x[]: they do not take the earlier inputs
+   as arguments. With the default, every name drawn after a receive
+   carries all received terms, and the clauses grew past 5 GB. *)
+
+let Fwd(sc: scen, s: session, p: pos, ch: channel) =
+  in(c, x: bitstring); event Active(sc, s, p); out(ch, x).
+
+let Alice(he: bool, sc: scen, badrng: bool, pnA11: cnt, nA11: cnt, s: session, SK: key, ad: bitstring,
+          pkB0: pkey, chA1_0: channel, chA1_1: channel, chB1_0: channel, chA2_0: channel,
+          chB2_0: channel, chA3_0: channel) =
+  (* init_initiator; hks = HKA, nhkr = NHKB *)
+  let (RK0: key, HKA: key, NHKB: key) = kdf_init(SK, ad, he) in
+  new r1[]: key; new gr1[]: bitstring;
+  ( (if badrng then out(c, r1)) |
+  let (sk1: skey, ct1: bitstring, ss1: key) = ratchet_keys(badrng, RK0, pkB0, r1, gr1) in
+  let (rk1: key, cks1: key, nhks1: key) = kdf_rk(RK0, ss1) in
+  let pk1 = kpk(sk1) in
+  ( (if allow(sc, pA, P0) then out(c, (rk1, sk1, cks1, none, HKA, none, nhks1, NHKB))) |
+
+  (* send A1_0 *)
+  new m1[]: bitstring; new nh1[]: nonce;
+  let hf1 = seal_hdr(he, HKA, ad, (v01, c0, c0, pk1, ct1), nh1) in
+  let msg1 = seal_msg(ad, hf1, cks1, m1) in
+  let cks2 = prf(cks1, b02) in
+  event Sent(sc, s, A1_0, m1); event SentHdr(sc, he, s, A1_0, pk1, ct1);
+  (* in parallel: B may take A1_1 first (BobOutOfOrder) *)
+  out(c, msg1);
+  ( out(chA1_0, msg1) | (if allow(sc, pA, P1) then out(c, (rk1, sk1, cks2, none, HKA, none, nhks1, NHKB))) |
+
+  (* send A1_1 *)
+  new m2[]: bitstring; new nh2[]: nonce;
+  let hf2 = seal_hdr(he, HKA, ad, (v01, pnA11, nA11, pk1, ct1), nh2) in
+  let msg2 = seal_msg(ad, hf2, cks2, m2) in
+  let cks3 = prf(cks2, b02) in
+  event Sent(sc, s, A1_1, m2); event SentHdr(sc, he, s, A1_1, pk1, ct1);
+  out(c, msg2); out(chA1_1, msg2);
+  ( (if allow(sc, pA, P2) then out(c, (rk1, sk1, cks3, none, HKA, none, nhks1, NHKB))) |
+
+  (* receive B1_0: a new peer key, so a ratchet step. A has no receiving
+     chain, so pn is not checked. *)
+  in(chB1_0, (hf3: bitstring, body3: bitstring));
+  let (=v01, pn3: cnt, n3: cnt, pkb1: pkey, ctb1: bitstring) = open_hdr(he, NHKB, ad, hf3) in
+  if he || pkb1 <> pkB0 then
+  if n3 = c0 then
+  let (rk2: key, ckr1: key, nhkr2: key) = kdf_rk(rk1, decaps(sk1, ctb1)) in
+  let m3 = open_body(ad, hf3, ckr1, body3) in
+  let ckr2 = prf(ckr1, b02) in
+  event Recv(sc, s, B1_0, m3);
+  new r2[]: key; new gr2[]: bitstring;
+  ( (if badrng then out(c, r2)) |
+  let (sk2: skey, ct2: bitstring, ss2: key) = ratchet_keys(badrng, rk2, pkb1, r2, gr2) in
+  let (rk3: key, cks4: key, nhks2: key) = kdf_rk(rk2, ss2) in
+  let pk2 = kpk(sk2) in
+  (* hks = old nhks, hkr = old nhkr *)
+  ( (if allow(sc, pA, P3) then out(c, (rk3, sk2, cks4, ckr2, nhks1, NHKB, nhks2, nhkr2))) |
+
+  (* send A2_0: pn = 2 *)
+  new m4[]: bitstring; new nh4[]: nonce;
+  let hf4 = seal_hdr(he, nhks1, ad, (v01, c2, c0, pk2, ct2), nh4) in
+  let msg4 = seal_msg(ad, hf4, cks4, m4) in
+  let cks5 = prf(cks4, b02) in
+  event Sent(sc, s, A2_0, m4); event SentHdr(sc, he, s, A2_0, pk2, ct2);
+  out(c, msg4); out(chA2_0, msg4);
+  ( (if allow(sc, pA, P4) then out(c, (rk3, sk2, cks5, ckr2, nhks1, NHKB, nhks2, nhkr2))) |
+
+  (* receive B2_0: ratchet step *)
+  in(chB2_0, (hf5: bitstring, body5: bitstring));
+  let (=v01, pn5: cnt, n5: cnt, pkb2: pkey, ctb2: bitstring) = open_hdr(he, nhkr2, ad, hf5) in
+  if he || pkb2 <> pkb1 then
+  if n5 = c0 then
+  let (rk4: key, ckr3: key, nhkr3: key) = kdf_rk(rk3, decaps(sk2, ctb2)) in
+  let m5 = open_body(ad, hf5, ckr3, body5) in
+  let ckr4 = prf(ckr3, b02) in
+  event Recv(sc, s, B2_0, m5);
+  new r3[]: key; new gr3[]: bitstring;
+  ( (if badrng then out(c, r3)) |
+  let (sk3: skey, ct3: bitstring, ss3: key) = ratchet_keys(badrng, rk4, pkb2, r3, gr3) in
+  let (rk5: key, cks6: key, nhks3: key) = kdf_rk(rk4, ss3) in
+  let pk3 = kpk(sk3) in
+  ( (if allow(sc, pA, P5) then out(c, (rk5, sk3, cks6, ckr4, nhks2, nhkr2, nhks3, nhkr3))) |
+
+  (* send A3_0: pn = 1 *)
+  new m6[]: bitstring; new nh6[]: nonce;
+  let hf6 = seal_hdr(he, nhks2, ad, (v01, c1, c0, pk3, ct3), nh6) in
+  let msg6 = seal_msg(ad, hf6, cks6, m6) in
+  event Sent(sc, s, A3_0, m6); event SentHdr(sc, he, s, A3_0, pk3, ct3);
+  out(c, msg6); out(chA3_0, msg6);
+  event DoneA(sc, s)
+  ))))))))).
+
+(* B from B1_0 on, shared by both delivery orders of the A1 chain. *)
+let BobRest(he: bool, sc: scen, badrng: bool, s: session, ad: bitstring,
+            NHKB: key, HKA: key, rk2: key, sk1: skey, pk1: pkey, ct1: bitstring,
+            cks1: key, ckr3: key, nhks1: key, nhkr1: key, pka1: pkey,
+            chB1_0: channel, chA2_0: channel, chB2_0: channel, chA3_0: channel) =
+  (* send B1_0: pn = 0 *)
+  new m3[]: bitstring; new nh3[]: nonce;
+  let hf3 = seal_hdr(he, NHKB, ad, (v01, c0, c0, pk1, ct1), nh3) in
+  let msg3 = seal_msg(ad, hf3, cks1, m3) in
+  let cks2 = prf(cks1, b02) in
+  event Sent(sc, s, B1_0, m3); event SentHdr(sc, he, s, B1_0, pk1, ct1);
+  out(c, msg3); out(chB1_0, msg3);
+  ( (if allow(sc, pB, P3) then out(c, (rk2, sk1, cks2, ckr3, NHKB, HKA, nhks1, nhkr1))) |
+
+  (* receive A2_0: ratchet step *)
+  in(chA2_0, (hf4: bitstring, body4: bitstring));
+  let (=v01, pn4: cnt, n4: cnt, pka2: pkey, cta2: bitstring) = open_hdr(he, nhkr1, ad, hf4) in
+  if he || pka2 <> pka1 then
+  if n4 = c0 then
+  let (rk3: key, ckr4: key, nhkr2: key) = kdf_rk(rk2, decaps(sk1, cta2)) in
+  let m4 = open_body(ad, hf4, ckr4, body4) in
+  let ckr5 = prf(ckr4, b02) in
+  event Recv(sc, s, A2_0, m4);
+  new r2[]: key; new gr2[]: bitstring;
+  ( (if badrng then out(c, r2)) |
+  let (sk2: skey, ct2: bitstring, ss2: key) = ratchet_keys(badrng, rk3, pka2, r2, gr2) in
+  let (rk4: key, cks3: key, nhks2: key) = kdf_rk(rk3, ss2) in
+  let pk2 = kpk(sk2) in
+  ( (if allow(sc, pB, P4) then out(c, (rk4, sk2, cks3, ckr5, nhks1, nhkr1, nhks2, nhkr2))) |
+
+  (* send B2_0: pn = 1 *)
+  new m5[]: bitstring; new nh5[]: nonce;
+  let hf5 = seal_hdr(he, nhks1, ad, (v01, c1, c0, pk2, ct2), nh5) in
+  let msg5 = seal_msg(ad, hf5, cks3, m5) in
+  let cks4 = prf(cks3, b02) in
+  event Sent(sc, s, B2_0, m5); event SentHdr(sc, he, s, B2_0, pk2, ct2);
+  out(c, msg5); out(chB2_0, msg5);
+  ( (if allow(sc, pB, P5) then out(c, (rk4, sk2, cks4, ckr5, nhks1, nhkr1, nhks2, nhkr2))) |
+
+  (* receive A3_0: ratchet step *)
+  in(chA3_0, (hf6: bitstring, body6: bitstring));
+  let (=v01, pn6: cnt, n6: cnt, pka3: pkey, cta3: bitstring) = open_hdr(he, nhkr2, ad, hf6) in
+  if he || pka3 <> pka2 then
+  if n6 = c0 then
+  let (rk5: key, ckr6: key, nhkr3: key) = kdf_rk(rk4, decaps(sk2, cta3)) in
+  let m6 = open_body(ad, hf6, ckr6, body6) in
+  event Recv(sc, s, A3_0, m6);
+  event DoneB(sc, s)
+  )))).
+
+(* B, A1 chain in order: A1_0, then A1_1. *)
+let BobInOrder(he: bool, sc: scen, badrng: bool, pnA11: cnt, nA11: cnt, s: session, ad: bitstring,
+               RK0: key, HKA: key, NHKB: key, skB0: skey, chA1_0: channel, chA1_1: channel,
+               chB1_0: channel, chA2_0: channel, chB2_0: channel, chA3_0: channel) =
+  (* receive A1_0: no peer key yet, so a ratchet step; no receiving chain,
+     so pn is not checked *)
+  in(chA1_0, (hf1: bitstring, body1: bitstring));
+  let (=v01, pn1: cnt, n1: cnt, pka1: pkey, cta1: bitstring) = open_hdr(he, HKA, ad, hf1) in
+  if n1 = c0 then
+  let (rk1: key, ckr1: key, nhkr1: key) = kdf_rk(RK0, decaps(skB0, cta1)) in
+  let m1 = open_body(ad, hf1, ckr1, body1) in
+  let ckr2 = prf(ckr1, b02) in
+  event Recv(sc, s, A1_0, m1);
+  new r1[]: key; new gr1[]: bitstring;
+  ( (if badrng then out(c, r1)) |
+  let (sk1: skey, ct1: bitstring, ss1: key) = ratchet_keys(badrng, rk1, pka1, r1, gr1) in
+  let (rk2: key, cks1: key, nhks1: key) = kdf_rk(rk1, ss1) in
+  let pk1 = kpk(sk1) in
+  (* hks = NHKB, hkr = HKA *)
+  ( (if allow(sc, pB, P1) then out(c, (rk2, sk1, cks1, ckr2, NHKB, HKA, nhks1, nhkr1))) |
+
+  (* receive A1_1: the same chain (path 2); plain mode compares pk *)
+  in(chA1_1, (hf2: bitstring, body2: bitstring));
+  let (=v01, pn2: cnt, n2: cnt, pkq: pkey, ctq: bitstring) = open_hdr(he, HKA, ad, hf2) in
+  if he || pkq = pka1 then
+  if n2 = nA11 then
+  let m2 = open_body(ad, hf2, ckr2, body2) in
+  let ckr3 = prf(ckr2, b02) in
+  event Recv(sc, s, A1_1, m2);
+  ( (if allow(sc, pB, P2) then out(c, (rk2, sk1, cks1, ckr3, NHKB, HKA, nhks1, nhkr1))) |
+  BobRest(he, sc, badrng, s, ad, NHKB, HKA, rk2, sk1, pk1, ct1, cks1, ckr3, nhks1, nhkr1, pka1,
+          chB1_0, chA2_0, chB2_0, chA3_0)
+  ))).
+
+(* B, A1 chain out of order: A1_1 first (n = 1), which steps and stores
+   A1_0's key as skipped (decrypt step 3, P.skip(1)); then A1_0, opened
+   with the stored key (decrypt step 1) and the key removed. *)
+let BobOutOfOrder(he: bool, sc: scen, badrng: bool, s: session, ad: bitstring,
+                  RK0: key, HKA: key, NHKB: key, skB0: skey, chA1_0: channel, chA1_1: channel,
+                  chB1_0: channel, chA2_0: channel, chB2_0: channel, chA3_0: channel) =
+  in(chA1_1, (hf2: bitstring, body2: bitstring));
+  let (=v01, pn2: cnt, n2: cnt, pka1: pkey, cta1: bitstring) = open_hdr(he, HKA, ad, hf2) in
+  if n2 = c1 then
+  let (rk1: key, ckr1: key, nhkr1: key) = kdf_rk(RK0, decaps(skB0, cta1)) in
+  let mk0 = prf(ckr1, b01) in
+  let ckr2 = prf(ckr1, b02) in
+  let m2 = open_body(ad, hf2, ckr2, body2) in
+  let ckr3 = prf(ckr2, b02) in
+  event Recv(sc, s, A1_1, m2);
+  new r1[]: key; new gr1[]: bitstring;
+  ( (if badrng then out(c, r1)) |
+  let (sk1: skey, ct1: bitstring, ss1: key) = ratchet_keys(badrng, rk1, pka1, r1, gr1) in
+  let (rk2: key, cks1: key, nhks1: key) = kdf_rk(rk1, ss1) in
+  let pk1 = kpk(sk1) in
+  (* the state holds the skipped key mk0 *)
+  ( (if allow(sc, pB, P1) then out(c, (rk2, sk1, cks1, ckr3, NHKB, HKA, nhks1, nhkr1, mk0))) |
+
+  (* receive A1_0: (pk, 0) is a stored skipped key; with header
+     encryption the stored chain's header key HKA opens the header *)
+  in(chA1_0, (hf1: bitstring, body1: bitstring));
+  let (=v01, pn1: cnt, n1: cnt, pkq: pkey, ctq: bitstring) = open_hdr(he, HKA, ad, hf1) in
+  if he || pkq = pka1 then
+  if n1 = c0 then
+  let m1 = open_mk(ad, hf1, mk0, body1) in
+  event Recv(sc, s, A1_0, m1);
+  ( (if allow(sc, pB, P2) then out(c, (rk2, sk1, cks1, ckr3, NHKB, HKA, nhks1, nhkr1))) |
+  BobRest(he, sc, badrng, s, ad, NHKB, HKA, rk2, sk1, pk1, ct1, cks1, ckr3, nhks1, nhkr1, pka1,
+          chB1_0, chA2_0, chB2_0, chA3_0)
+  ))).
+
+let Bob(he: bool, sc: scen, badrng: bool, ooo: bool, pnA11: cnt, nA11: cnt, s: session, SK: key,
+        ad: bitstring, skB0: skey, chA1_0: channel, chA1_1: channel, chB1_0: channel,
+        chA2_0: channel, chB2_0: channel, chA3_0: channel) =
+  (* init_responder: nhks = NHKB, nhkr = HKA *)
+  let (RK0: key, HKA: key, NHKB: key) = kdf_init(SK, ad, he) in
+  ( (if allow(sc, pB, P0) then out(c, (RK0, skB0, none, none, none, none, NHKB, HKA))) |
+  if ooo then
+    BobOutOfOrder(he, sc, badrng, s, ad, RK0, HKA, NHKB, skB0,
+                  chA1_0, chA1_1, chB1_0, chA2_0, chB2_0, chA3_0)
+  else
+    BobInOrder(he, sc, badrng, pnA11, nA11, s, ad, RK0, HKA, NHKB, skB0,
+               chA1_0, chA1_1, chB1_0, chA2_0, chB2_0, chA3_0) ).
+
+(* ooo: B takes the A1 chain out of order (scenario B_SKIP). *)
+let Session(he: bool, sc: scen, badrng: bool, pnA11: cnt, nA11: cnt, ooo: bool) =
+  new s: session; new SK: key; new skB0: skey; new ad: bitstring;
+  (* AD and the responder's first public key are public *)
+  out(c, (ad, kpk(skB0)));
+  new chA1_0: channel; new chA1_1: channel; new chB1_0: channel;
+  new chA2_0: channel; new chB2_0: channel; new chA3_0: channel;
+  ( Fwd(sc, s, A1_0, chA1_0) | Fwd(sc, s, A1_1, chA1_1) | Fwd(sc, s, B1_0, chB1_0)
+  | Fwd(sc, s, A2_0, chA2_0) | Fwd(sc, s, B2_0, chB2_0) | Fwd(sc, s, A3_0, chA3_0)
+  | Alice(he, sc, badrng, pnA11, nA11, s, SK, ad, kpk(skB0),
+          chA1_0, chA1_1, chB1_0, chA2_0, chB2_0, chA3_0)
+  | Bob(he, sc, badrng, ooo, pnA11, nA11, s, SK, ad, skB0,
+        chA1_0, chA1_1, chB1_0, chA2_0, chB2_0, chA3_0) ).

@@ -1,0 +1,11 @@
+(* KDR v1 without state compromise, both header modes, BADRNG (every RNG draw public):
+   authentication under the initial shared secret.
+   Run: proverif -lib kdr auth_badrng.pv *)
+
+(* A plaintext accepted at a position was sent at that position in the
+   same session, and is accepted once. *)
+query s: session, p: pos, m: bitstring;
+  inj-event(Recv(BADRNG, s, p, m)) ==> inj-event(Sent(BADRNG, s, p, m)).
+
+process
+  ( ! Session(false, BADRNG, true, c0, c1, false) ) | ( ! Session(true, BADRNG, true, c0, c1, false) )
