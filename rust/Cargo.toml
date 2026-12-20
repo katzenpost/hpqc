@@ -44,6 +44,7 @@ sntrup761 = ["std", "kem", "dep:sntrup761"]
 
 [dependencies]
 aes-gcm-siv = { version = "0.12.1", default-features = false, features = ["aes", "alloc"] }
+argon2 = { version = "0.6.0", default-features = false, features = ["alloc", "zeroize"] }
 blake2b_simd = { version = "1.0.5", default-features = false }
 chacha20poly1305 = { version = "0.11.0", default-features = false, features = ["alloc"] }
 crypto_secretbox = { version = "0.1.1", default-features = false, features = ["alloc", "salsa20"] }
@@ -72,6 +73,13 @@ getrandom = { version = "0.4", features = ["sys_rng"] }
 hex = "0.4.3"
 ml-dsa = "0.1.1"
 serde_json = "1.0.154"
+
+# Argon2 is very slow unoptimized, and the tests run it at 64 MiB.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3
 
 # Classic McEliece key generation is very slow unoptimized.
 [profile.dev.package.pq-mceliece]

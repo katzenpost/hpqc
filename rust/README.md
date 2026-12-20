@@ -15,6 +15,12 @@ behind object-safe traits, so they can be composed and selected at runtime.
 - `bacap`: BACAP, the blinded capability scheme of
   [Echomix](https://arxiv.org/abs/2501.02933) section 4.
 - `protocols`: the sealed box and MKEM over any NIKE.
+- `aead`: XChaCha20-Poly1305, ChaCha20-Poly1305 and AES-256-GCM-SIV, each
+  declaring how its nonces may be chosen.
+- `hash`: BLAKE2b-256/512, SHA-256, SHA-512, SHA-512/256 and SHA3-256/512,
+  one-shot or streaming.
+- `pwkdf`: Argon2id for turning a passphrase into a key, with cost
+  parameters that have a text form for file headers.
 - `voucher`: the Contact Voucher, how a newcomer joins a Pigeonhole group.
 
 ## Features
@@ -22,7 +28,7 @@ behind object-safe traits, so they can be composed and selected at runtime.
 The crate is `no_std` with `alloc`, and takes its randomness from the RNG the
 caller passes. The default features build all of it. Without them, firmware
 picks what it needs, e.g. `default-features = false, features = ["bacap",
-"voucher"]`; `nike`, `sign`, `protocols` and `hash` are always built.
+"voucher"]`; `aead`, `hash`, `nike`, `pwkdf`, `sign` and `protocols` are always built.
 
 - `std`: the dependencies' std and default features.
 - `bacap`, `voucher`: those modules. `voucher` needs `bacap` and `ctidh`.
