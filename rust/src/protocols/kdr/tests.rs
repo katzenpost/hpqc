@@ -485,6 +485,74 @@ fn state_decoding_rejects() {
     }
 }
 
+fn rejected(r: &Ratchet, cfg: Config) {
+    let bytes = r.to_bytes().unwrap();
+    assert_eq!(
+        Ratchet::from_bytes(cfg, &bytes).unwrap_err(),
+        MALFORMED_STATE
+    );
+}
+
+#[test]
+fn state_over_limits_rejected() {
+    let (mut alice, mut bob) = pair(config("x25519"));
+    send(&mut alice, "a0");
+    let a1 = send(&mut alice, "a1");
+    recv(&mut bob, &a1, "a1");
+    assert_eq!(bob.skipped.len(), 1);
+    let cfg = bob.config.clone();
+    reload(&bob);
+
+    // More skipped keys than max_skipped_total.
+    rejected(
+        &bob,
+        Config {
+            max_skipped_total: 0,
+            ..cfg.clone()
+        },
+    );
+
+    // A skipped key from a later step than the state's.
+    let mut later = reload(&bob);
+    later.skipped[0].step = later.steps + 1;
+    rejected(&later, cfg.clone());
+
+    // A skipped key older than max_skipped_age.
+    let mut old = reload(&bob);
+    old.steps = old.skipped[0].step + cfg.max_skipped_age + 1;
+    rejected(&old, cfg.clone());
+    // The same state under a tighter limit.
+    let mut aged = reload(&bob);
+    aged.steps = aged.skipped[0].step + 1;
+    reload(&aged);
+    rejected(
+        &aged,
+        Config {
+            max_skipped_age: 0,
+            ..cfg
+        },
+    );
+}
+
+#[test]
+fn state_without_peer_key_rejected() {
+    // A sending chain without the peer's key.
+    let (mut alice, _) = pair(config("x25519"));
+    assert!(alice.send.is_some());
+    alice.pk_peer = None;
+    rejected(&alice, alice.config.clone());
+
+    // A receiving chain without the peer's key, with header encryption.
+    let (mut alice, mut bob) = pair(he_config("x25519"));
+    let a0 = send(&mut alice, "a0");
+    recv(&mut bob, &a0, "a0");
+    assert!(bob.recv.is_some());
+    bob.send = None;
+    reload(&bob);
+    bob.pk_peer = None;
+    rejected(&bob, bob.config.clone());
+}
+
 #[test]
 fn setup_checks() {
     let rng = &mut rng();

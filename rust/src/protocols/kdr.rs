@@ -821,20 +821,36 @@ impl Ratchet {
         let hkr = r.opt_key()?;
         let nhks = r.opt_key()?;
         let nhkr = r.opt_key()?;
+        let count = r.u32()?;
+        if usize::try_from(count).map_err(|_| MALFORMED_STATE)? > config.max_skipped_total {
+            return Err(MALFORMED_STATE);
+        }
         let mut skipped = VecDeque::new();
-        for _ in 0..r.u32()? {
-            skipped.push_back(Box::new(SkippedKey {
+        for _ in 0..count {
+            let key = Box::new(SkippedKey {
                 chain_id: r.key()?,
                 n: r.u32()?,
                 step: r.u64()?,
                 mk: r.key()?,
-            }));
+            });
+            // A key is from this step or an earlier one, and no older
+            // than the age limit: a state over this config's limits is
+            // refused, not pruned.
+            if key.step > steps || steps - key.step > config.max_skipped_age {
+                return Err(MALFORMED_STATE);
+            }
+            skipped.push_back(key);
         }
         if !r.0.is_empty() {
             return Err(MALFORMED_STATE);
         }
 
         if hks.is_some() != (he && cks.is_some()) || hkr.is_some() != (he && ckr.is_some()) {
+            return Err(MALFORMED_STATE);
+        }
+        // Both chains come from a KEM step with the peer's key, so neither
+        // exists without it.
+        if (cks.is_some() || ckr.is_some()) && pk_peer.is_none() {
             return Err(MALFORMED_STATE);
         }
         let send = match (cks, ct) {

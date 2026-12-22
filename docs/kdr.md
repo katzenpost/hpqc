@@ -124,11 +124,11 @@ u32 ns | u32 nr | u32 pn | u64 steps | opt hks | opt hkr | opt nhks | opt nhkr  
 u32 count, then per skipped key: chain_id[32] || u32 n || u64 step || mk[32]
 ```
 
-`from_bytes` refuses another version, KEM or header mode, values over the limits, a key the KEM rejects, a `sk_self` whose public key is not `pk_self`, a `ct_out` of the wrong length, inconsistent present and absent fields, and truncated or trailing bytes. The limits come from `config`. Persist the state encrypted, and never restore an old copy: that reuses message keys.
+`from_bytes` refuses another version, KEM or header mode, values over the limits (more skipped keys than `max_skipped_total`, or a skipped key from a later step or older than `max_skipped_age`; a state over a tighter `config` is refused, not pruned), a key the KEM rejects, a `sk_self` whose public key is not `pk_self`, a `ct_out` of the wrong length, inconsistent present and absent fields (such as a chain key without `pk_peer`), and truncated or trailing bytes. The limits come from `config`. Persist the state encrypted, and never restore an old copy: that reuses message keys.
 
 ## 10. Configuration
 
-`Config { kem, header_encryption, max_skip, max_skipped_total, max_skipped_age }`. `Config::new(kem)` gives plain headers and the default limits; `Config::recommended()` also picks the default KEM. The parties need not agree on the limits.
+`Config { kem, header_encryption, max_skip, max_skipped_total, max_skipped_age }`. `Config::new(kem)` gives plain headers and the default limits; `Config::recommended()` also picks the default KEM. The parties need not agree on the limits. Plain headers suit a transport that already hides them, such as a mixnet; on a cleartext transport, enable `header_encryption`.
 
 | Setting | Default |
 |---|---|
