@@ -50,7 +50,7 @@ hpqc/
 │   ├── hpqc/                #   bacap, nike, protocols, sign, voucher, hash
 │   └── tests/               #   pytest suites, with copies of the shared vectors
 ├── rust/                    # Rust port (crate "hpqc")
-│   ├── src/                 #   hash, kem, nike, sign
+│   ├── src/                 #   aead, hash, kem, nike, pwkdf, sign
 │   └── tests/               #   tests against the shared vectors
 ├── testvectors/             # Cross-language test vectors and their generator
 ├── debian/, packaging/      # Debian packages and their build containers

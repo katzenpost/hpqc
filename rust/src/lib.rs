@@ -7,6 +7,12 @@
 //! [`kem::combiner`], and NIKEs and signature schemes pair up through their
 //! `hybrid` modules. Each family has a registry that maps names to schemes.
 //!
+//! [`aead`], [`hash`] and [`pwkdf`] do the same for symmetric primitives:
+//! authenticated encryption, hash functions and password-based key
+//! derivation. hpqc wraps these from other crates rather than implementing
+//! them, and a format that records the scheme names can change primitive
+//! later.
+//!
 //! Encodings are byte compatible with the Go reference implementation,
 //! `github.com/katzenpost/hpqc`.
 //!
@@ -21,6 +27,7 @@ extern crate alloc;
 #[cfg(any(feature = "std", test))]
 extern crate std;
 
+pub mod aead;
 #[cfg(feature = "bacap")]
 pub mod bacap;
 mod cbor;
@@ -30,6 +37,7 @@ pub mod hash;
 pub mod kem;
 pub mod nike;
 pub mod protocols;
+pub mod pwkdf;
 pub mod sign;
 mod util;
 
