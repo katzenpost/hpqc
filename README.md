@@ -60,7 +60,7 @@ then see [rust/README.md](rust/README.md).
 
 - [Schemes](docs/schemes.md): every scheme name in Go, Python and Rust
 - [Using hpqc from Go](docs/go.md) and the [Python port](py/README.md)
-- [Constructions](docs/constructions.md): the NIKE adapter, KEM combiner, MKEM and sealed box
+- [Constructions](docs/constructions.md): the NIKE adapter, KEM combiner, MKEM, multi-recipient hybrid and sealed box
 - [BACAP](docs/bacap.md) and [CTIDH](docs/ctidh.md)
 - [Related repositories](docs/related.md): the forks hpqc depends on and the projects that use or cross-check it
 - [Building and testing](docs/building.md), [repository layout](docs/layout.md), [breaking changes](BREAKING_CHANGES.md) and [planned changes](PLANNED_CHANGES.md)

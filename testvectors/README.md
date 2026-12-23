@@ -39,6 +39,8 @@ testvectors/
 │   ├── lean_mlkem{512,1024}_hedged_vectors.json
 │   │                           #   ML-KEM-512/1024 (m pre-hash), from Cryptlib
 │   ├── mceliece.json           #   Classic McEliece key derivation and decapsulation
+│   ├── multirecipient_hybrid.json
+│   │                           #   kem/mrhybrid round trips, replies and rejections
 │   ├── schemes.json            #   key derivation and decapsulation of the other registered KEMs
 │   ├── registry.json           #   every registered KEM with its sizes
 │   ├── deterministic_encaps.json
