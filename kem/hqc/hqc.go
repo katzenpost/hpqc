@@ -5,10 +5,11 @@
 // the HQC (Hamming Quasi-Cyclic) code-based post-quantum KEM, exposing
 // the three NIST parameter sets through our common kem.Scheme interface.
 //
-// Note that go-hqc tracks the HQC v5.0.0 reference (NIST round 4) and is
-// explicitly pre-FIPS: key and shared-secret sizes are liable to change
-// once FIPS 207 is published. Callers should treat these schemes as
-// experimental until that time.
+// go-hqc (github.com/katzenpost/go-hqc, katzenpost's fork) implements HQC
+// spec v5.1 as the v5.1.1 reference does. A private key is the 32-byte
+// seed seed_kem, from which the key pair is re-derived. It is pre-FIPS:
+// the wire format may change again once FIPS 207 is published. Callers
+// should treat these schemes as experimental until that time.
 package hqc
 
 import (
@@ -16,7 +17,7 @@ import (
 	"crypto/hmac"
 	"fmt"
 
-	gohqc "github.com/shurlinet/go-hqc"
+	gohqc "github.com/katzenpost/go-hqc"
 
 	"github.com/katzenpost/hpqc/kem"
 )

@@ -6,10 +6,10 @@ behind object-safe traits, so they can be composed and selected at runtime.
 - `nike`: X25519, X448, CTIDH-511/512/1024/2048 (highctidh, through the
   [highctidh-rs](https://github.com/katzenpost/highctidh-rs) crate, so a C
   compiler is needed), and a hybrid of any two NIKEs.
-- `kem`: ML-KEM-512/768/1024, HQC-128/192/256 (spec v5.0, as Go's
-  go-hqc), FrodoKEM-640-SHAKE (round 3), X-Wing, round-3 Kyber768, sntrup761,
-  Classic McEliece, any NIKE as a KEM (hashed ElGamal), and a combiner of
-  any number of KEMs.
+- `kem`: ML-KEM-512/768/1024, HQC-128/192/256 (spec v5.1, as Go's
+  go-hqc; through katzenpost's fork of hqc-kem), FrodoKEM-640/976/1344-SHAKE
+  (round 3), X-Wing, round-3 Kyber768, sntrup761, Classic McEliece, any NIKE
+  as a KEM (hashed ElGamal), and a combiner of any number of KEMs.
 - `sign`: Ed25519, ML-DSA-44/65/87, Falcon-padded-512/1024 (falcon-rs, as
   Go's PQClean), a hybrid of any two signature schemes, and Ed25519 key
   blinding.
@@ -41,7 +41,8 @@ picks what it needs, e.g. `default-features = false, features = ["bacap",
   `highctidh_1024_randombytes`.
 - `ctidh511`, `ctidh512`, `ctidh2048`: the other CTIDH sizes and their
   hybrids.
-- `frodo`: FrodoKEM-640-SHAKE, which needs `std`.
+- `frodo`: FrodoKEM-640-SHAKE, -976-SHAKE and -1344-SHAKE and their hybrids,
+  which need `std`.
 - `mceliece`: Classic McEliece, which needs `std`.
 - `sntrup761`: sntrup761, which needs `std`.
 - `falcon`: Falcon-padded-512 and -1024 and their Ed25519 hybrids.

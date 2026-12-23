@@ -10,7 +10,7 @@ import (
 	"testing"
 	"testing/cryptotest"
 
-	gohqc "github.com/shurlinet/go-hqc"
+	gohqc "github.com/katzenpost/go-hqc"
 	"github.com/stretchr/testify/require"
 
 	"github.com/katzenpost/hpqc/kem"

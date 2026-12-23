@@ -37,7 +37,7 @@ ctidh = ["dep:highctidh"]
 ctidh511 = ["ctidh", "highctidh/ctidh511"]
 ctidh512 = ["ctidh", "highctidh/ctidh512"]
 ctidh2048 = ["ctidh", "highctidh/ctidh2048"]
-# FrodoKEM, whose subtle dependency needs std.
+# FrodoKEM-640-SHAKE, -976-SHAKE and -1344-SHAKE, whose subtle dependency needs std.
 frodo = ["std", "kem", "dep:frodo-kem"]
 # Classic McEliece, which needs std.
 mceliece = ["std", "kem", "dep:pq-mceliece"]
@@ -56,9 +56,10 @@ curve25519-dalek = "5.0.0"
 ed25519-dalek = "3.0.0"
 # fpemu: integer floating point, constant time and the same keys on every platform.
 falcon-rs = { version = "0.3.1", default-features = false, features = ["fpemu"], optional = true }
-frodo-kem = { version = "0.1.0", default-features = false, features = ["efrodo640shake"], optional = true }
+frodo-kem = { version = "0.1.0", default-features = false, features = ["efrodo640shake", "efrodo976shake", "efrodo1344shake"], optional = true }
 highctidh = { git = "https://github.com/katzenpost/highctidh-rs", rev = "bda8ea789ef144a1740141cd6dc26ae5ba597cac", default-features = false, optional = true }
-hqc-kem = { version = "=0.1.0-rc.2", default-features = false, features = ["kgen", "ecap", "dcap"], optional = true }
+# katzenpost's fork of RustCrypto hqc-kem, at HQC v5.1.1, until v5.1 lands upstream.
+hqc-kem = { git = "https://github.com/katzenpost/KEMs", rev = "f38e2f7708cb4e2d032a0b798bf0f8eba664c36e", default-features = false, features = ["kgen", "ecap", "dcap"], optional = true }
 libcrux-ml-kem = { version = "0.0.12", default-features = false, features = ["kyber", "mlkem768"], optional = true }
 ml-dsa = { version = "0.1.1", default-features = false, features = ["alloc", "rand_core", "zeroize"] }
 ml-kem = { version = "0.3.2", features = ["zeroize"], optional = true }

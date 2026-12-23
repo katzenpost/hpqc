@@ -1,4 +1,8 @@
-# Schemes
+In bytes. FrodoKEM-640-SHAKE comes from circl; 976 and 1344 from
+[go-frodokem](https://github.com/katzenpost/go-frodokem), which passes the
+round-3 reference implementation's known-answer tests. The seed is
+`DeriveKeyPair`'s, the reference key generation's randomness
+`s || seedSE || z`.# Schemes
 
 Every scheme registered in the Go, Python and Rust implementations, by the
 name its registry accepts. Go and Rust look names up without regard to case.
@@ -35,8 +39,8 @@ RFC 3526) implements the NIKE interface but is not registered.
 | Primitive | Name | Security |
 |---|---|---|
 | ML-KEM, with round-3 Kyber's m ← H(m) pre-hash, which FIPS 203 omits; keys and ciphertexts are FIPS 203 compatible. X-Wing uses ML-KEM with the unhashed m. | `MLKEM512`, `MLKEM768`, `MLKEM1024` | post-quantum |
-| HQC, the three NIST parameter sets | `HQC-128`, `HQC-192`, `HQC-256` | post-quantum |
-| FrodoKEM-640-SHAKE | `FrodoKEM-640-SHAKE` | post-quantum |
+| HQC spec v5.1 (reference v5.1.1), the three NIST parameter sets. A private key is the 32-byte seed. Pre-FIPS: the wire format may change again when FIPS 207 is published. | `HQC-128`, `HQC-192`, `HQC-256` | post-quantum |
+| FrodoKEM-SHAKE, round 3 (eFrodoKEM in ISO/IEC 18033-2 Amd 2), at NIST categories 1, 3 and 5; sizes below | `FrodoKEM-640-SHAKE`, `FrodoKEM-976-SHAKE`, `FrodoKEM-1344-SHAKE` | post-quantum |
 | Classic McEliece | `mceliece348864`, `mceliece348864f`, `mceliece460896`, `mceliece460896f`, `mceliece6688128`, `mceliece6688128f`, `mceliece6960119`, `mceliece6960119f`, `mceliece8192128`, `mceliece8192128f` | post-quantum |
 | Streamlined NTRU Prime sntrup761, with implicit rejection | `sntrup761` | post-quantum |
 | Streamlined NTRU Prime 4591^761, round 1, deprecated | `sntrup4591761` | post-quantum |
@@ -45,8 +49,8 @@ RFC 3526) implements the NIKE interface but is not registered.
 | ML-KEM-1024 with X448 | `MLKEM1024-X448` | hybrid |
 | Kyber768 with X25519 | `Kyber768-X25519` | hybrid |
 | HQC with X25519, and HQC-256 with X448 | `HQC-128-X25519`, `HQC-192-X25519`, `HQC-256-X25519`, `HQC-256-X448` | hybrid |
-| ML-KEM-768, X25519 and HQC-128, three legs on three unrelated hardness assumptions. The HQC leg is spec v5.0 and its wire format will change when FIPS 207 (HQC v5.1) lands. | `MLKEM768-X25519-HQC` | hybrid |
-| FrodoKEM-640-SHAKE with X448 | `FrodoKEM-640-SHAKE-X448` | hybrid |
+| ML-KEM-768, X25519 and HQC-128, three legs on three unrelated hardness assumptions. The HQC leg is spec v5.1 and its wire format may change again when FIPS 207 is published. | `MLKEM768-X25519-HQC` | hybrid |
+| FrodoKEM-SHAKE with X448 | `FrodoKEM-640-SHAKE-X448`, `FrodoKEM-976-SHAKE-X448`, `FrodoKEM-1344-SHAKE-X448` | hybrid |
 | sntrup761 with X25519 or X448. Not OpenSSH's `sntrup761x25519-sha512`, see below. | `sntrup761-X25519`, `sntrup761-X448` | hybrid |
 | Round-1 NTRU Prime with X448, deprecated | `sntrup4591761-X448` | hybrid |
 | Classic McEliece with X25519 | `mceliece348864-X25519`, `mceliece348864f-X25519`, `mceliece460896-X25519`, `mceliece460896f-X25519`, `mceliece6688128-X25519`, `mceliece6688128f-X25519`, `mceliece6960119-X25519`, `mceliece6960119f-X25519`, `mceliece8192128-X25519`, `mceliece8192128f-X25519` | hybrid |
@@ -54,6 +58,7 @@ RFC 3526) implements the NIKE interface but is not registered.
 | ML-KEM with X448 and HQC (HQC-192 with ML-KEM-768, HQC-256 with ML-KEM-1024) | `MLKEM768-X448-HQC`, `MLKEM1024-X448-HQC` | hybrid |
 | ML-KEM with X448 and Classic McEliece 348864 | `MLKEM768-X448-mceliece348864`, `MLKEM1024-X448-mceliece348864` | hybrid |
 | ML-KEM-1024, X448, CTIDH-1024 and Classic McEliece 348864, four legs on four unrelated hardness assumptions | `MLKEM1024-X448-CTIDH1024-mceliece348864` | hybrid |
+| ML-KEM-1024, X448 and FrodoKEM-1344-SHAKE: module-LWE, curve discrete log and unstructured LWE, all at category 5 | `MLKEM1024-X448-FrodoKEM-1344-SHAKE` | hybrid |
 | NIKEs through the KEM adapter | `x25519`, `x448`, `ctidh511`, `ctidh512`, `ctidh1024`, `ctidh2048`, `CTIDH512-X25519`, `CTIDH1024-X448` | as the NIKE |
 
 Every hybrid except `XWING` is built with the KEM combiner. hpqc has its own
@@ -61,6 +66,23 @@ ML-KEM-768 and X25519 combination alongside X-Wing because of the combiner's
 security property; see [docs/constructions.md](constructions.md). The
 adapter and combiner also build schemes that are not registered, from any
 NIKE and any set of KEMs.
+
+#### FrodoKEM sizes
+
+In bytes. FrodoKEM-640-SHAKE comes from circl; 976 and 1344 from
+[go-frodokem](https://github.com/katzenpost/go-frodokem), which passes the
+round-3 reference implementation's known-answer tests. The seed is `DeriveKeyPair`'s, the reference key generation's
+randomness `s || seedSE || z`.
+
+| Name | Public key | Private key | Ciphertext | Shared secret | Seed |
+|---|---|---|---|---|---|
+| `FrodoKEM-640-SHAKE` | 9616 | 19888 | 9720 | 16 | 48 |
+| `FrodoKEM-976-SHAKE` | 15632 | 31296 | 15744 | 24 | 64 |
+| `FrodoKEM-1344-SHAKE` | 21520 | 43088 | 21632 | 32 | 80 |
+| `FrodoKEM-640-SHAKE-X448` | 9672 | 19944 | 9776 | 32 | 80 |
+| `FrodoKEM-976-SHAKE-X448` | 15688 | 31352 | 15800 | 32 | 96 |
+| `FrodoKEM-1344-SHAKE-X448` | 21576 | 43144 | 21688 | 32 | 112 |
+| `MLKEM1024-X448-FrodoKEM-1344-SHAKE` | 23144 | 44776 | 23256 | 32 | 176 |
 
 #### Deterministic encapsulation
 
@@ -73,7 +95,7 @@ concatenated in leg order.
 |---|---|---|
 | `MLKEM512`, `MLKEM768`, `MLKEM1024` | yes | 32 bytes: m, pre-hashed with SHA3-256 as `Encapsulate` does |
 | `HQC-128`, `HQC-192`, `HQC-256` | yes | 32, 40, 48 bytes: m (16, 24, 32) followed by the 16-byte salt |
-| `FrodoKEM-640-SHAKE` | yes | circl's `EncapsulationSeedSize`, 16 bytes |
+| `FrodoKEM-640-SHAKE`, `FrodoKEM-976-SHAKE`, `FrodoKEM-1344-SHAKE` | yes | 16, 24, 32 bytes: the message mu, as the reference implementation draws it |
 | Classic McEliece, all ten parameter sets | yes | circl's `EncapsulationSeedSize`, 48 bytes |
 | `sntrup761`, `sntrup4591761` | yes | 32 bytes |
 | `x25519`, `x448`, `ctidh511`, `ctidh512`, `ctidh1024`, `ctidh2048` (NIKEs through the adapter) | yes | 32 bytes: the ephemeral key pair is `DeriveKeyPair(seed)` |
@@ -142,7 +164,7 @@ The Rust registries are `hpqc::nike::schemes`, `hpqc::kem::schemes`,
 | Kind | Names |
 |---|---|
 | NIKE | `x25519`, `x448` |
-| KEM | `x25519`, `x448`, `MLKEM512`, `MLKEM768`, `MLKEM1024`, each ML-KEM with `-X25519`, `MLKEM1024-X448`, the ten Classic McEliece parameter sets, each with `-X25519` |
+| KEM | every Go KEM, in Go's order, but `sntrup4591761` and `sntrup4591761-X448`; FrodoKEM, Classic McEliece, sntrup761 and CTIDH each sit behind a cargo feature |
 | Signature | `Ed25519`, `ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`, each ML-DSA with `-Ed25519`, `Falcon-padded-512`, `Falcon-padded-1024`, each Falcon with `-Ed25519` |
 | AEAD | `XChaCha20-Poly1305`, `ChaCha20-Poly1305`, `AES-256-GCM-SIV` |
 | Hash | `BLAKE2b-256`, `BLAKE2b-512`, `SHA-256`, `SHA-512`, `SHA-512/256`, `SHA3-256`, `SHA3-512` |
