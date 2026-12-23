@@ -67,8 +67,8 @@ use alloc::sync::Arc;
 
 use ed25519_dalek::{Signature, Signer, Verifier};
 use rand_core::{CryptoRng, TryCryptoRng, TryRng};
-use sha3::Shake256;
-use sha3::digest::{ExtendableOutput, Update, XofReader};
+use shake::Shake256;
+use shake::{ExtendableOutput, Update, XofReader};
 use subtle::ConstantTimeEq;
 
 use crate::bacap::{ReadCap, WriteCap};
