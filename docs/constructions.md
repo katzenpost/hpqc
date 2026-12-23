@@ -154,3 +154,8 @@ key derivation differs from libsodium's, so the two do not interoperate even
 over X25519. With a hybrid NIKE such as `X25519-CTIDH1024` it is
 post-quantum. A sealed box adds the NIKE public key size plus 16 bytes to its
 plaintext; for one recipient that is smaller than MKEM.
+
+## KEM double ratchet
+
+The Rust crate's `protocols::kdr` is a double ratchet over any KEM; see
+[kdr.md](kdr.md).

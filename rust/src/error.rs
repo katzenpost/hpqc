@@ -26,6 +26,15 @@ pub enum Error {
     BoxMismatch,
     /// A voucher payload does not hash to the voucher.
     VoucherMismatch,
+    /// A ratchet cannot send before it has received its peer's first
+    /// message.
+    NotReady,
+    /// A ratchet's sending chain has used every message number.
+    ChainExhausted,
+    /// A ratchet message would skip more message keys than allowed.
+    TooManySkipped,
+    /// A ratchet message was already decrypted, or its key was deleted.
+    DuplicateMessage,
     InvalidInput(&'static str),
     Unsupported(&'static str),
 }
@@ -46,6 +55,12 @@ impl fmt::Display for Error {
             Error::EmptyBox => f.write_str("empty box, no message received"),
             Error::BoxMismatch => f.write_str("box is not the one the capability and index derive"),
             Error::VoucherMismatch => f.write_str("payload does not hash to the voucher"),
+            Error::NotReady => f.write_str("cannot send before receiving a message"),
+            Error::ChainExhausted => f.write_str("sending chain exhausted"),
+            Error::TooManySkipped => f.write_str("message skips too many message keys"),
+            Error::DuplicateMessage => {
+                f.write_str("message already decrypted, or its key was deleted")
+            }
             Error::InvalidInput(what) => write!(f, "invalid input: {what}"),
             Error::Unsupported(what) => write!(f, "unsupported: {what}"),
         }
