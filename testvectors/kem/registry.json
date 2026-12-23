@@ -467,6 +467,30 @@
       "ciphertext_size": 1848,
       "shared_secret_size": 32,
       "seed_size": 160
+    },
+    {
+      "name": "X448-CTIDH1024-sntrup761-HQC128",
+      "public_key_size": 3583,
+      "private_key_size": 4270,
+      "ciphertext_size": 5656,
+      "shared_secret_size": 32,
+      "seed_size": 128
+    },
+    {
+      "name": "X448-CTIDH1024-sntrup761-HQC192",
+      "public_key_size": 5856,
+      "private_key_size": 6551,
+      "ciphertext_size": 10201,
+      "shared_secret_size": 32,
+      "seed_size": 128
+    },
+    {
+      "name": "X448-CTIDH1024-sntrup761-HQC256",
+      "public_key_size": 8579,
+      "private_key_size": 9282,
+      "ciphertext_size": 15644,
+      "shared_secret_size": 32,
+      "seed_size": 128
     }
   ]
 }
