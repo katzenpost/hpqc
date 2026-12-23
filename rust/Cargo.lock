@@ -495,6 +495,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "falcon-rs"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "97afa6b3e692aa0c332b883f18e3f999e99df06331ac93196b60805950b0f65f"
+dependencies = [
+ "libm",
+ "zeroize",
+]
+
+[[package]]
 name = "ff"
 version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -705,6 +715,7 @@ dependencies = [
  "crypto_secretbox",
  "curve25519-dalek",
  "ed25519-dalek",
+ "falcon-rs",
  "frodo-kem",
  "getrandom",
  "hex",
@@ -889,6 +900,12 @@ dependencies = [
  "cfg-if",
  "windows-link",
 ]
+
+[[package]]
+name = "libm"
+version = "0.2.16"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 
 [[package]]
 name = "log"

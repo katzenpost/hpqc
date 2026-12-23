@@ -10,8 +10,9 @@ behind object-safe traits, so they can be composed and selected at runtime.
   go-hqc), FrodoKEM-640-SHAKE (round 3), X-Wing, round-3 Kyber768, sntrup761,
   Classic McEliece, any NIKE as a KEM (hashed ElGamal), and a combiner of
   any number of KEMs.
-- `sign`: Ed25519, ML-DSA-44/65/87, a hybrid of any two signature schemes,
-  and Ed25519 key blinding.
+- `sign`: Ed25519, ML-DSA-44/65/87, Falcon-padded-512/1024 (falcon-rs, as
+  Go's PQClean), a hybrid of any two signature schemes, and Ed25519 key
+  blinding.
 - `bacap`: BACAP, the blinded capability scheme of
   [Echomix](https://arxiv.org/abs/2501.02933) section 4.
 - `protocols`: the sealed box and MKEM over any NIKE.
@@ -41,6 +42,7 @@ picks what it needs, e.g. `default-features = false, features = ["bacap",
 - `frodo`: FrodoKEM-640-SHAKE, which needs `std`.
 - `mceliece`: Classic McEliece, which needs `std`.
 - `sntrup761`: sntrup761, which needs `std`.
+- `falcon`: Falcon-padded-512 and -1024 and their Ed25519 hybrids.
 
 Each module has a registry that looks schemes up by name:
 

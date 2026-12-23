@@ -23,7 +23,34 @@ fn build() -> Vec<Arc<dyn Scheme>> {
         let name = format!("{}-Ed25519", pq.name());
         Arc::new(Hybrid::new(name, pq, ed25519.clone()))
     });
-    [vec![ed25519.clone()], mldsa.to_vec(), hybrids.to_vec()].concat()
+    [
+        vec![ed25519.clone()],
+        mldsa.to_vec(),
+        hybrids.to_vec(),
+        falcon(&ed25519),
+    ]
+    .concat()
+}
+
+/// Falcon-padded-512 and -1024, then their hybrids with Ed25519, in Go's order.
+#[cfg(feature = "falcon")]
+fn falcon(ed25519: &Arc<dyn Scheme>) -> Vec<Arc<dyn Scheme>> {
+    use super::falcon::{FalconPadded512, FalconPadded1024};
+
+    let falcon: [Arc<dyn Scheme>; 2] = [
+        Arc::new(FalconPadded512::new()),
+        Arc::new(FalconPadded1024::new()),
+    ];
+    let hybrids = falcon.clone().map(|pq| -> Arc<dyn Scheme> {
+        let name = format!("{}-Ed25519", pq.name());
+        Arc::new(Hybrid::new(name, pq, ed25519.clone()))
+    });
+    [falcon, hybrids].concat()
+}
+
+#[cfg(not(feature = "falcon"))]
+fn falcon(_: &Arc<dyn Scheme>) -> Vec<Arc<dyn Scheme>> {
+    Vec::new()
 }
 
 /// Looks up a scheme by name, ignoring ASCII case.
@@ -55,6 +82,14 @@ mod tests {
                 "ML-DSA-44-Ed25519",
                 "ML-DSA-65-Ed25519",
                 "ML-DSA-87-Ed25519",
+                #[cfg(feature = "falcon")]
+                "Falcon-padded-512",
+                #[cfg(feature = "falcon")]
+                "Falcon-padded-1024",
+                #[cfg(feature = "falcon")]
+                "Falcon-padded-512-Ed25519",
+                #[cfg(feature = "falcon")]
+                "Falcon-padded-1024-Ed25519",
             ]
         );
         assert_eq!(by_name("ed25519").unwrap().name(), "Ed25519");
