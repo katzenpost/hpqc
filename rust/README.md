@@ -10,11 +10,18 @@ behind object-safe traits, so they can be composed and selected at runtime.
   go-hqc; through katzenpost's fork of hqc-kem), FrodoKEM-640/976/1344-SHAKE
   (round 3), X-Wing, round-3 Kyber768, sntrup761, Classic McEliece, any NIKE
   as a KEM (hashed ElGamal), and a combiner of any number of KEMs.
-- `sign`: Ed25519, ML-DSA-44/65/87, a hybrid of any two signature schemes,
-  and Ed25519 key blinding.
+- `sign`: Ed25519, ML-DSA-44/65/87, Falcon-padded-512/1024 (falcon-rs, as
+  Go's PQClean), a hybrid of any two signature schemes, and Ed25519 key
+  blinding.
 - `bacap`: BACAP, the blinded capability scheme of
   [Echomix](https://arxiv.org/abs/2501.02933) section 4.
 - `protocols`: the sealed box and MKEM over any NIKE.
+- `aead`: XChaCha20-Poly1305, ChaCha20-Poly1305 and AES-256-GCM-SIV, each
+  declaring how its nonces may be chosen.
+- `hash`: BLAKE2b-256/512, SHA-256, SHA-512, SHA-512/256 and SHA3-256/512,
+  one-shot or streaming.
+- `pwkdf`: Argon2id for turning a passphrase into a key, with cost
+  parameters that have a text form for file headers.
 - `voucher`: the Contact Voucher, how a newcomer joins a Pigeonhole group.
 
 ## Features
@@ -22,7 +29,7 @@ behind object-safe traits, so they can be composed and selected at runtime.
 The crate is `no_std` with `alloc`, and takes its randomness from the RNG the
 caller passes. The default features build all of it. Without them, firmware
 picks what it needs, e.g. `default-features = false, features = ["bacap",
-"voucher"]`; `nike`, `sign`, `protocols` and `hash` are always built.
+"voucher"]`; `aead`, `hash`, `nike`, `pwkdf`, `sign` and `protocols` are always built.
 
 - `std`: the dependencies' std and default features.
 - `bacap`, `voucher`: those modules. `voucher` needs `bacap` and `ctidh`.
@@ -36,6 +43,7 @@ picks what it needs, e.g. `default-features = false, features = ["bacap",
   which need `std`.
 - `mceliece`: Classic McEliece, which needs `std`.
 - `sntrup761`: sntrup761, which needs `std`.
+- `falcon`: Falcon-padded-512 and -1024 and their Ed25519 hybrids.
 
 Each module has a registry that looks schemes up by name:
 

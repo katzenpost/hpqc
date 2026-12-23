@@ -25,6 +25,7 @@ hpqc/
 │   ├── circlkem/            #   FrodoKEM, Classic McEliece, Kyber768 from circl
 │   ├── adapter/             #   NIKE to KEM adapter (hashed ElGamal)
 │   ├── combiner/            #   security-preserving KEM combiner
+│   ├── mrhybrid/            #   multi-recipient hybrid encryption over any KEM
 │   ├── pem/                 #   PEM encoding of KEM keys
 │   └── schemes/             #   ByName registry
 ├── sign/                    # Signature schemes
@@ -50,7 +51,7 @@ hpqc/
 │   ├── hpqc/                #   bacap, nike, protocols, sign, voucher, hash
 │   └── tests/               #   pytest suites, with copies of the shared vectors
 ├── rust/                    # Rust port (crate "hpqc")
-│   ├── src/                 #   hash, kem, nike, sign
+│   ├── src/                 #   aead, hash, kem, nike, pwkdf, sign
 │   └── tests/               #   tests against the shared vectors
 ├── testvectors/             # Cross-language test vectors and their generator
 ├── debian/, packaging/      # Debian packages and their build containers

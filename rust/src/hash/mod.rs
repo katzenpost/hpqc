@@ -1,12 +1,44 @@
-//! Hash constructions shared by the schemes.
+//! Hash functions and the hash constructions shared by the schemes.
+//!
+//! [`Scheme`] is the hash interface, one-shot or streaming through a
+//! [`Hasher`], and [`schemes`] maps names to the registered hashes. The
+//! hash functions come from the `blake2b_simd`, `sha2` and `sha3` crates.
 
 mod blake2xb;
+mod digests;
+pub mod schemes;
 
 pub use blake2xb::{Blake2Xb, Blake2XbReader};
+pub use digests::{Blake2b256, Blake2b512, Sha3_256, Sha3_512, Sha256, Sha512, Sha512_256};
 
 use zeroize::Zeroizing;
 
+use crate::prelude::*;
 use crate::{Error, Result};
+
+/// A hash function with a fixed output size.
+pub trait Scheme: Send + Sync {
+    fn name(&self) -> &str;
+
+    /// The digest size in bytes.
+    fn output_size(&self) -> usize;
+
+    /// A hasher for streaming input.
+    fn hasher(&self) -> Box<dyn Hasher>;
+
+    fn hash(&self, data: &[u8]) -> Vec<u8> {
+        let mut hasher = self.hasher();
+        hasher.update(data);
+        hasher.finalize()
+    }
+}
+
+/// A hash computation in progress.
+pub trait Hasher: Send {
+    fn update(&mut self, data: &[u8]);
+
+    fn finalize(self: Box<Self>) -> Vec<u8>;
+}
 
 /// BLAKE2b-256, keyed when `key` is non-empty. The key is at most 64 bytes.
 pub fn blake2b_256(key: &[u8], data: &[u8]) -> Result<[u8; 32]> {

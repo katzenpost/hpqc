@@ -39,6 +39,8 @@ testvectors/
 │   ├── lean_mlkem{512,1024}_hedged_vectors.json
 │   │                           #   ML-KEM-512/1024 (m pre-hash), from Cryptlib
 │   ├── mceliece.json           #   Classic McEliece key derivation and decapsulation
+│   ├── multirecipient_hybrid.json
+│   │                           #   kem/mrhybrid round trips, replies and rejections
 │   ├── schemes.json            #   key derivation and decapsulation of the other registered KEMs
 │   ├── registry.json           #   every registered KEM with its sizes
 │   ├── deterministic_encaps.json
@@ -51,6 +53,7 @@ testvectors/
 ├── nike/registry.json          # every registered NIKE with its key sizes
 ├── protocols/sealedbox.json    # sealed box ciphertexts over X25519 and X25519-CTIDH1024
 ├── sign/schemes.json           # key derivation and signatures of the registered signature schemes
+├── sign/falcon_rust.json       # Falcon keys and signatures made by the Rust port, for Go
 └── cmd/
     └── generate/               # Go program that emits the JSON files
 ```
@@ -126,6 +129,13 @@ randomised on every run; leave it alone unless the MKEM format changed. With
 `bacap/bundle.json` is assembled from the files in the output directory.
 Then refresh the Python copies of any changed files; from `py/`,
 `pytest tests/test_vector_copies.py` prints the `cp` command for each.
+
+`sign/falcon_rust.json` comes from the Rust port instead, so that Go checks
+what Rust makes; from `rust/`:
+
+```sh
+HPQC_WRITE_VECTORS=1 cargo test --test falcon_vectors
+```
 
 ## BACAP inputs
 

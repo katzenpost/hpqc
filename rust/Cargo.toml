@@ -10,7 +10,7 @@ keywords = ["cryptography", "post-quantum", "kem", "hybrid", "signature"]
 categories = ["cryptography"]
 
 [features]
-default = ["std", "bacap", "voucher", "kem", "ctidh", "ctidh511", "ctidh512", "ctidh2048", "frodo", "mceliece", "sntrup761"]
+default = ["std", "bacap", "voucher", "kem", "ctidh", "ctidh511", "ctidh512", "ctidh2048", "frodo", "mceliece", "sntrup761", "falcon"]
 # The dependencies' std and default features, as before the crate was no_std.
 std = [
     "aes-gcm-siv/default",
@@ -41,14 +41,19 @@ frodo = ["std", "kem", "dep:frodo-kem"]
 mceliece = ["std", "kem", "dep:pq-mceliece"]
 # sntrup761, whose rand dependency needs std.
 sntrup761 = ["std", "kem", "dep:sntrup761"]
+# Falcon-padded-512 and -1024 signatures and their Ed25519 hybrids.
+falcon = ["dep:falcon-rs"]
 
 [dependencies]
 aes-gcm-siv = { version = "0.12.1", default-features = false, features = ["aes", "alloc"] }
+argon2 = { version = "0.6.0", default-features = false, features = ["alloc", "zeroize"] }
 blake2b_simd = { version = "1.0.5", default-features = false }
 chacha20poly1305 = { version = "0.11.0", default-features = false, features = ["alloc"] }
 crypto_secretbox = { version = "0.1.1", default-features = false, features = ["alloc", "salsa20"] }
 curve25519-dalek = "5.0.0"
 ed25519-dalek = "3.0.0"
+# fpemu: integer floating point, constant time and the same keys on every platform.
+falcon-rs = { version = "0.3.1", default-features = false, features = ["fpemu"], optional = true }
 frodo-kem = { version = "0.1.0", default-features = false, features = ["efrodo640shake", "efrodo976shake", "efrodo1344shake"], optional = true }
 highctidh = { git = "https://github.com/katzenpost/highctidh-rs", rev = "bda8ea789ef144a1740141cd6dc26ae5ba597cac", default-features = false, optional = true }
 # katzenpost's fork of RustCrypto hqc-kem, at HQC v5.1.1, until v5.1 lands upstream.
@@ -73,6 +78,13 @@ getrandom = { version = "0.4", features = ["sys_rng"] }
 hex = "0.4.3"
 ml-dsa = "0.1.1"
 serde_json = "1.0.154"
+
+# Argon2 is very slow unoptimized, and the tests run it at 64 MiB.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3
 
 # Classic McEliece key generation is very slow unoptimized.
 [profile.dev.package.pq-mceliece]
@@ -113,3 +125,7 @@ required-features = ["kem", "ctidh511", "ctidh512", "ctidh2048", "frodo", "mceli
 [[test]]
 name = "sntrup761_vectors"
 required-features = ["sntrup761"]
+
+[[test]]
+name = "falcon_vectors"
+required-features = ["falcon"]

@@ -133,6 +133,18 @@ encrypts one message to many recipients over any NIKE. Each recipient gets
 its own wrapping of the message key, so the ciphertext grows by one wrapping
 per recipient.
 
+## Multi-recipient hybrid
+
+[`kem/mrhybrid`](https://pkg.go.dev/github.com/katzenpost/hpqc/kem/mrhybrid)
+is the same idea over any KEM (ML-KEM-768, MLKEM768-X25519 and the other
+post-quantum KEMs), since MKEM needs a NIKE. Each recipient gets its own KEM
+ciphertext and DEK, the payload is sealed once, and the derived key each side
+ends up with seals replies. It uses HKDF-SHA-256 and ChaCha20-Poly1305, binds
+each DEK to the envelope and commits to the message key, so recipients cannot
+rewrite what another reads and always agree on the payload. Its construction,
+which Cryptlib has yet to implement, and its security properties are in
+[kem/mrhybrid/README.md](../kem/mrhybrid/README.md).
+
 ## Sealed box
 
 [`protocols/sealedbox`](https://pkg.go.dev/github.com/katzenpost/hpqc/protocols/sealedbox)
