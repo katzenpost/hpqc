@@ -1,5 +1,5 @@
 (* KDR v1 without state compromise: secrecy of the header pk and ct.
-   Run: proverif -lib kdr header.pv *)
+   Run from formal/kdr: proverif -lib kdr scenarios/header.pv *)
 
 (* With header encryption the pk and ct a header carries stay unknown. *)
 query s: session, p: pos, pk: pkey, ct: bitstring;

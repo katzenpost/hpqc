@@ -1,6 +1,6 @@
 (* KDR v1 without state compromise, both header modes, with a working RNG
    (NONE) and with a failed one whose every draw is public (BADRNG).
-   Run: proverif -lib kdr secrecy.pv *)
+   Run from formal/kdr: proverif -lib kdr scenarios/secrecy.pv *)
 
 (* The script runs to its end: expected false (both ends reachable), so
    the other results are not vacuous. *)

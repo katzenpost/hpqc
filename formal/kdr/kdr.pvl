@@ -1,6 +1,6 @@
-(* KEM double ratchet (KDR v1): the protocol, shared by the .pv files here. Follows
-   rust/src/protocols/kdr.rs and docs/kdr.md; see
-   README.md for what is abstracted. *)
+(* KEM double ratchet (KDR v1): the protocol, loaded by every file in
+   scenarios/. Follows rust/src/protocols/kdr.rs and docs/kdr.md; README.md
+   lists what is abstracted. *)
 
 free c: channel.
 
@@ -80,10 +80,8 @@ const pA, pB: party.
                stored as skipped (B P1, out-of-order session)
      REPEAT    A twice: mid-chain (A P1) and after A2_0 (A P4)
 
-   Compromise is fixed per scenario, and not chosen by the attacker and
-   recorded with events, because events named in a query stay in every
-   clause: facts about a key held in several states were derived once per
-   subset of those leak events, and resolution did not finish. *)
+   Compromise is fixed per scenario rather than chosen by the attacker:
+   with leak events, resolution did not finish. *)
 
 const NONE, BADRNG, FS_A1_0, FS_A1_1, FS_B1_0, FS_A2_0, FS_B2_0,
       A_MID, A_PRE, A_POST, B_POST, B_PRE, BOTH_PRE, B_SKIP, REPEAT: scen.
@@ -137,13 +135,10 @@ letfun kdf_rk(rk: key, ss: key) =
   let okm = hkdf(ss, rk, L_root) in
   (o1(okm), o2(okm), o3(okm)).
 
-(* RATCHET_KEYS(rk, pk_peer, r) = (sk, ct, ss), hedged with rk.
-   With a working RNG, r is fresh, secret and used only here, so
-   HKDF(r, rk, hedge) is itself a fresh secret: it is the fresh name g.
-   Writing the HKDF there makes resolution loop: after a state leak the
-   attacker can feed a step its own output ct, encapsulated to the leaked
-   pk, and each round nests rk in the next ct. With a failed RNG (r
-   public) the exact HKDF is kept, which is where the hedge matters. *)
+(* RATCHET_KEYS(rk, pk_peer, r) = (sk, ct, ss), hedged with rk. With a
+   working RNG, r is fresh and secret, so HKDF(r, rk, hedge) is a fresh
+   secret: the fresh name g (the exact HKDF makes resolution loop). With
+   a failed RNG (r public) the exact HKDF is kept. *)
 letfun ratchet_keys(badrng: bool, rk: key, pk: pkey, r: key, g: bitstring) =
   let okm = if badrng then hkdf(r, rk, L_hedge) else g in
   let co = xof(o2(okm)) in
@@ -205,12 +200,11 @@ letfun open_body(ad: bitstring, hf: bitstring, ck: key, body: bitstring) =
    there gives the key pair the next message will carry.
 
    (pnA11, nA11) are the counters A1_1 carries, (c0, c1) in the protocol;
-   he_counters.pv swaps them with choice. badrng is true exactly in the
+   scenarios/he_counters.pv swaps them with choice. badrng is true exactly in the
    BADRNG scenario.
 
-   Fresh names are written new x[]: they do not take the earlier inputs
-   as arguments. With the default, every name drawn after a receive
-   carries all received terms, and the clauses grew past 5 GB. *)
+   Fresh names are written new x[], without the earlier inputs as
+   arguments, which keeps the clauses small. *)
 
 let Fwd(sc: scen, s: session, p: pos, ch: channel) =
   in(c, x: bitstring); event Active(sc, s, p); out(ch, x).
