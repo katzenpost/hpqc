@@ -28,8 +28,8 @@ github.com/katzenpost/sntrup4591761 v0.0.0-20231024131303-8755eb1986b8 h1:TsKxH0
 github.com/katzenpost/sntrup4591761 v0.0.0-20231024131303-8755eb1986b8/go.mod h1:Hmcrwom7jcEmGdo0CsyuJNnldPeyS+M07FuCbo7I8fw=
 github.com/katzenpost/sntrup761 v0.0.1 h1:NYCPHBu/xRvuRpvyWMVWqeWPvBb5jEHbj8YPGtAmeU0=
 github.com/katzenpost/sntrup761 v0.0.1/go.mod h1:Q1Na7ULVMVRfQbZyV6q0MTW5D4mgMvM76x/1+Q36x1A=
-github.com/katzenpost/sphincsplus v0.0.2 h1:W1UWejLK62Lk0uK2R08H/sWEaQrRHWCaMEKO181SoOE=
-github.com/katzenpost/sphincsplus v0.0.2/go.mod h1:ChO9+ojgCH1yEuplGgW4mSI1FwZWtyEmEkG1xL3w264=
+github.com/katzenpost/sphincsplus v0.0.3-0.20261224153750-f560a28b7002 h1:H70i66CAZbpH/L6TiZXseD7ozpAkursrryvtV7o4SwM=
+github.com/katzenpost/sphincsplus v0.0.3-0.20261224153750-f560a28b7002/go.mod h1:ChO9+ojgCH1yEuplGgW4mSI1FwZWtyEmEkG1xL3w264=
 github.com/mattn/go-pointer v0.0.1 h1:n+XhsuGeVO6MEAp7xyEukFINEa+Quek5psIR/ylA6o0=
 github.com/mattn/go-pointer v0.0.1/go.mod h1:2zXcozF6qYGgmsG+SeTZz3oAbFLdD3OWqnUbNvJZAlc=
 github.com/pkg/errors v0.9.1 h1:FEBLx1zS214owpjy7qsBeixbURkuhQAwrK5UwLGTwt4=
