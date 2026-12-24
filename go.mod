@@ -12,7 +12,7 @@ require (
 	github.com/katzenpost/chacha20poly1305 v0.0.1
 	github.com/katzenpost/circl v1.3.8-0.20260413165442-e2d217fd59f5
 	github.com/katzenpost/sntrup4591761 v0.0.0-20231024131303-8755eb1986b8
-	github.com/katzenpost/sphincsplus v0.0.2
+	github.com/katzenpost/sphincsplus v0.0.3-0.20261224153750-f560a28b7002
 	github.com/stretchr/testify v1.8.4
 	gitlab.com/elixxir/crypto v0.0.12
 	gitlab.com/xx_network/crypto v0.0.6
@@ -38,5 +38,3 @@ require (
 	golang.org/x/sys v0.44.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
-
-replace github.com/katzenpost/sphincsplus => github.com/gabrix73/sphincsplus v0.0.3-0.20261224144012-06a803200058
