@@ -1,0 +1,17 @@
+(* KDR v1 without state compromise, both header modes, with a working RNG
+   (NONE) and with a failed one whose every draw is public (BADRNG).
+   Run from formal/kdr: proverif -lib kdr scenarios/secrecy.pv *)
+
+(* The script runs to its end: expected false (both ends reachable), so
+   the other results are not vacuous. *)
+query s: session; event(DoneA(NONE, s)).
+query s: session; event(DoneB(NONE, s)).
+query s: session; event(DoneA(BADRNG, s)).
+
+(* Secrecy of every plaintext. *)
+query s: session, p: pos, m: bitstring; event(Sent(NONE, s, p, m)) && attacker(m).
+query s: session, p: pos, m: bitstring; event(Sent(BADRNG, s, p, m)) && attacker(m).
+
+process
+  ( ! Session(false, NONE, false, c0, c1, false) ) | ( ! Session(true, NONE, false, c0, c1, false) ) |
+  ( ! Session(false, BADRNG, true, c0, c1, false) ) | ( ! Session(true, BADRNG, true, c0, c1, false) )
