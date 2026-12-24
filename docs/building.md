@@ -12,8 +12,10 @@ go build ./...
 go test ./...
 ```
 
-CI runs the tests on Linux and macOS, and cross-compiles for other
-architectures. Windows is not supported.
+CI runs the tests on Linux, macOS and Windows (MSYS2 UCRT64 and MINGW64), and
+cross-compiles for other architectures. SPHINCS+ is not built on Windows, so
+`Sphincs+`, `Ed25519-Sphincs+` and `Ed448-Sphincs+` are absent from the scheme
+registries there; every other scheme is available.
 
 ## Python
 

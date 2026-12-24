@@ -16,9 +16,10 @@ import (
 	"github.com/katzenpost/hpqc/rand"
 )
 
-// cgoSchemes are the C-backed schemes. They are appended after the pure-Go
-// ones so that All keeps a stable order.
-var cgoSchemes = [...]nike.Scheme{
+// potentialSchemes are the C-backed schemes, appended after the pure-Go ones
+// so that All keeps a stable order. An entry is nil where its scheme is not
+// built, as SPHINCS+ is not on Windows, and is skipped.
+var potentialSchemes = [...]nike.Scheme{
 
 	// post quantum NIKE schemes
 	ctidh511.Scheme(),
@@ -54,7 +55,11 @@ var allSchemeNames map[string]nike.Scheme
 
 func init() {
 	allSchemeNames = make(map[string]nike.Scheme)
-	allSchemes = append(allSchemes, cgoSchemes[:]...)
+	for _, scheme := range potentialSchemes {
+		if scheme != nil {
+			allSchemes = append(allSchemes, scheme)
+		}
+	}
 	for _, scheme := range allSchemes {
 		allSchemeNames[strings.ToLower(scheme.Name())] = scheme
 	}

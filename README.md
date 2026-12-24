@@ -73,8 +73,10 @@ the API still changes: [BREAKING_CHANGES.md](BREAKING_CHANGES.md) lists each
 break. Interoperability between the ports rests on the shared vectors in
 [testvectors/](testvectors/).
 
-Supported platforms are Linux, FreeBSD and the other BSDs, and macOS.
-Windows is not supported.
+Supported platforms are Linux, FreeBSD and the other BSDs, macOS, and Windows
+under MSYS2 (UCRT64 and MINGW64). On Windows the Go module leaves out
+SPHINCS+ and its hybrids (`Sphincs+`, `Ed25519-Sphincs+`, `Ed448-Sphincs+`);
+every other scheme is available there.
 
 ## Testing and contributing
 

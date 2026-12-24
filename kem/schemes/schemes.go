@@ -49,9 +49,10 @@ func mustCombine(name string, schemes []kem.Scheme) kem.Scheme {
 	return s
 }
 
-// cgoSchemes are the C-backed schemes. They are appended after the pure-Go
-// ones so that All keeps a stable order.
-var cgoSchemes = [...]kem.Scheme{
+// potentialSchemes are the C-backed schemes, appended after the pure-Go ones
+// so that All keeps a stable order. An entry is nil where its scheme is not
+// built, as SPHINCS+ is not on Windows, and is skipped.
+var potentialSchemes = [...]kem.Scheme{
 
 	// PQ KEMs
 
@@ -390,7 +391,7 @@ var allSchemes = []kem.Scheme{
 	),
 }
 
-// laterSchemes are appended after cgoSchemes, so that the schemes registered
+// laterSchemes are appended after potentialSchemes, so that the schemes registered
 // before them keep their positions in All.
 var laterSchemes = []kem.Scheme{
 
@@ -429,8 +430,16 @@ var allSchemeNames map[string]kem.Scheme
 
 func init() {
 	allSchemeNames = make(map[string]kem.Scheme)
-	allSchemes = append(allSchemes, cgoSchemes[:]...)
-	allSchemes = append(allSchemes, laterSchemes...)
+	for _, scheme := range potentialSchemes {
+		if scheme != nil {
+			allSchemes = append(allSchemes, scheme)
+		}
+	}
+	for _, scheme := range laterSchemes {
+		if scheme != nil {
+			allSchemes = append(allSchemes, scheme)
+		}
+	}
 	for _, scheme := range allSchemes {
 		allSchemeNames[strings.ToLower(scheme.Name())] = scheme
 	}

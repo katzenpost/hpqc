@@ -1,4 +1,4 @@
-//go:build !thinclient
+//go:build !windows && !thinclient
 
 // SPDX-FileCopyrightText: (c) 2024 David Stainton
 // SPDX-License-Identifier: AGPL-3.0-only
