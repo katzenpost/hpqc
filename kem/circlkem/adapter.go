@@ -71,15 +71,22 @@ func (sk *PrivateKey) Public() kem.PublicKey {
 // Scheme wraps a circl KEM scheme.
 type Scheme struct {
 	inner circlKem.Scheme
+	name  string
 }
 
 // FromCircl wraps a circl KEM scheme as an hpqc KEM scheme.
 func FromCircl(s circlKem.Scheme) kem.Scheme {
-	return &Scheme{inner: s}
+	return &Scheme{inner: s, name: s.Name()}
+}
+
+// FromCirclNamed wraps a circl KEM scheme as an hpqc KEM scheme named
+// name rather than by the circl scheme's own name.
+func FromCirclNamed(name string, s circlKem.Scheme) kem.Scheme {
+	return &Scheme{inner: s, name: name}
 }
 
 func (s *Scheme) Name() string {
-	return s.inner.Name()
+	return s.name
 }
 
 func (s *Scheme) GenerateKeyPair() (kem.PublicKey, kem.PrivateKey, error) {

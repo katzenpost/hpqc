@@ -105,7 +105,7 @@ var kemLegs = map[string][]string{
 	"HQC-256-X25519":                          {"x25519", "HQC-256"},
 	"HQC-256-X448":                            {"x448", "HQC-256"},
 	"MLKEM768-X25519-HQC":                     {"MLKEM768", "x25519", "HQC-128"},
-	"FrodoKEM-640-SHAKE-X448":                 {"x448", "FrodoKEM-640-SHAKE"},
+	"FrodoKEM640-X448":                        {"x448", "FrodoKEM640"},
 	"sntrup4591761-X448":                      {"x448", "sntrup4591761"},
 	"MLKEM768-mceliece348864-X25519":          {"x25519", "MLKEM768", "mceliece348864"},
 	"CTIDH512-X25519":                         {"ctidh512", "x25519"},
@@ -120,9 +120,9 @@ var kemLegs = map[string][]string{
 	"X448-CTIDH1024-sntrup761-HQC128":         {"x448", "ctidh1024", "sntrup761", "HQC-128"},
 	"X448-CTIDH1024-sntrup761-HQC192":         {"x448", "ctidh1024", "sntrup761", "HQC-192"},
 	"X448-CTIDH1024-sntrup761-HQC256":         {"x448", "ctidh1024", "sntrup761", "HQC-256"},
-	"FrodoKEM-976-SHAKE-X448":                 {"x448", "FrodoKEM-976-SHAKE"},
-	"FrodoKEM-1344-SHAKE-X448":                {"x448", "FrodoKEM-1344-SHAKE"},
-	"MLKEM1024-X448-FrodoKEM-1344-SHAKE":      {"MLKEM1024", "x448", "FrodoKEM-1344-SHAKE"},
+	"FrodoKEM976-X448":                        {"x448", "FrodoKEM976"},
+	"FrodoKEM1344-X448":                       {"x448", "FrodoKEM1344"},
+	"MLKEM1024-X448-FrodoKEM1344":             {"MLKEM1024", "x448", "FrodoKEM1344"},
 }
 
 func init() {
@@ -143,14 +143,14 @@ var mceliece = []circl.Scheme{
 // ML-KEM's is FIPS 203 Encaps_internal, which gives a valid ciphertext for
 // hpqc's MLKEM schemes although they pre-hash the message.
 var circlLegs = map[string]circl.Scheme{
-	"Kyber768":            kyber768.Scheme(),
-	"FrodoKEM-640-SHAKE":  frodo640shake.Scheme(),
-	"FrodoKEM-976-SHAKE":  frodokem.Scheme976SHAKE(),
-	"FrodoKEM-1344-SHAKE": frodokem.Scheme1344SHAKE(),
-	"MLKEM512":            mlkem512.Scheme(),
-	"MLKEM768":            circlmlkem768.Scheme(),
-	"MLKEM1024":           mlkem1024.Scheme(),
-	"XWING":               circlxwing.Scheme(),
+	"Kyber768":     kyber768.Scheme(),
+	"FrodoKEM640":  frodo640shake.Scheme(),
+	"FrodoKEM976":  frodokem.Scheme976SHAKE(),
+	"FrodoKEM1344": frodokem.Scheme1344SHAKE(),
+	"MLKEM512":     mlkem512.Scheme(),
+	"MLKEM768":     circlmlkem768.Scheme(),
+	"MLKEM1024":    mlkem1024.Scheme(),
+	"XWING":        circlxwing.Scheme(),
 }
 
 func init() {

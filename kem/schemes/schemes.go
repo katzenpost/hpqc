@@ -49,6 +49,21 @@ func mustCombine(name string, schemes []kem.Scheme) kem.Scheme {
 	return s
 }
 
+// The FrodoKEM schemes are registered under hpqc's names, not circl's and
+// go-frodokem's FrodoKEM-640-SHAKE, -976-SHAKE and -1344-SHAKE: hpqc has
+// only the SHAKE variants.
+func frodo640() kem.Scheme {
+	return circlkem.FromCirclNamed("FrodoKEM640", frodo640shake.Scheme())
+}
+
+func frodo976() kem.Scheme {
+	return circlkem.FromCirclNamed("FrodoKEM976", frodokem.Scheme976SHAKE())
+}
+
+func frodo1344() kem.Scheme {
+	return circlkem.FromCirclNamed("FrodoKEM1344", frodokem.Scheme1344SHAKE())
+}
+
 // cgoSchemes are the C-backed schemes. They are appended after the pure-Go
 // ones so that All keeps a stable order.
 var cgoSchemes = [...]kem.Scheme{
@@ -142,7 +157,7 @@ var allSchemes = []kem.Scheme{
 	hqc.Scheme128(),
 	hqc.Scheme192(),
 	hqc.Scheme256(),
-	circlkem.FromCircl(frodo640shake.Scheme()),
+	frodo640(),
 	circlkem.FromCircl(mceliece348864.Scheme()),
 	circlkem.FromCircl(mceliece348864f.Scheme()),
 	circlkem.FromCircl(mceliece460896.Scheme()),
@@ -277,10 +292,10 @@ var allSchemes = []kem.Scheme{
 	),
 
 	mustCombine(
-		"FrodoKEM-640-SHAKE-X448",
+		"FrodoKEM640-X448",
 		[]kem.Scheme{
 			adapter.FromNIKE(x448.Scheme(rand.Reader)),
-			circlkem.FromCircl(frodo640shake.Scheme()),
+			frodo640(),
 		},
 	),
 	// sntrup761 hybrids. These go through kem/combiner and are not
@@ -394,33 +409,33 @@ var allSchemes = []kem.Scheme{
 // before them keep their positions in All.
 var laterSchemes = []kem.Scheme{
 
-	// FrodoKEM-976-SHAKE and FrodoKEM-1344-SHAKE, round 3 (eFrodoKEM), as
-	// FrodoKEM-640-SHAKE above; from go-frodokem, as circl has only the
+	// FrodoKEM976 and FrodoKEM1344, round 3 (eFrodoKEM) with SHAKE, as
+	// FrodoKEM640 above; from go-frodokem, as circl has only the
 	// 640 parameter set.
-	circlkem.FromCircl(frodokem.Scheme976SHAKE()),
-	circlkem.FromCircl(frodokem.Scheme1344SHAKE()),
+	frodo976(),
+	frodo1344(),
 	mustCombine(
-		"FrodoKEM-976-SHAKE-X448",
+		"FrodoKEM976-X448",
 		[]kem.Scheme{
 			adapter.FromNIKE(x448.Scheme(rand.Reader)),
-			circlkem.FromCircl(frodokem.Scheme976SHAKE()),
+			frodo976(),
 		},
 	),
 	mustCombine(
-		"FrodoKEM-1344-SHAKE-X448",
+		"FrodoKEM1344-X448",
 		[]kem.Scheme{
 			adapter.FromNIKE(x448.Scheme(rand.Reader)),
-			circlkem.FromCircl(frodokem.Scheme1344SHAKE()),
+			frodo1344(),
 		},
 	),
 	// Three legs at category 5: module-LWE, curve discrete log and plain
 	// (unstructured) LWE, named like MLKEM1024-X448-HQC.
 	mustCombine(
-		"MLKEM1024-X448-FrodoKEM-1344-SHAKE",
+		"MLKEM1024-X448-FrodoKEM1344",
 		[]kem.Scheme{
 			mlkem.Scheme1024(),
 			adapter.FromNIKE(x448.Scheme(rand.Reader)),
-			circlkem.FromCircl(frodokem.Scheme1344SHAKE()),
+			frodo1344(),
 		},
 	),
 }
