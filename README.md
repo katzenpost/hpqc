@@ -73,8 +73,8 @@ the API still changes: [BREAKING_CHANGES.md](BREAKING_CHANGES.md) lists each
 break. Interoperability between the ports rests on the shared vectors in
 [testvectors/](testvectors/).
 
-Supported platforms are Linux, FreeBSD and the other BSDs, and macOS.
-Windows is not supported.
+Supported platforms are Linux, FreeBSD and the other BSDs, macOS, and
+Windows x86-64 with MSYS2.
 
 ## Testing and contributing
 
