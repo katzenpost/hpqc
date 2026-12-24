@@ -38,3 +38,5 @@ require (
 	golang.org/x/sys v0.44.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
+
+replace github.com/katzenpost/sphincsplus => github.com/gabrix73/sphincsplus v0.0.3-0.20261224144012-06a803200058
