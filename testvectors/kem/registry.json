@@ -85,7 +85,7 @@
       "seed_size": 32
     },
     {
-      "name": "FrodoKEM-640-SHAKE",
+      "name": "FrodoKEM640",
       "public_key_size": 9616,
       "private_key_size": 19888,
       "ciphertext_size": 9720,
@@ -293,7 +293,7 @@
       "seed_size": 128
     },
     {
-      "name": "FrodoKEM-640-SHAKE-X448",
+      "name": "FrodoKEM640-X448",
       "public_key_size": 9672,
       "private_key_size": 19944,
       "ciphertext_size": 9776,
@@ -493,7 +493,7 @@
       "seed_size": 128
     },
     {
-      "name": "FrodoKEM-976-SHAKE",
+      "name": "FrodoKEM976",
       "public_key_size": 15632,
       "private_key_size": 31296,
       "ciphertext_size": 15744,
@@ -501,7 +501,7 @@
       "seed_size": 64
     },
     {
-      "name": "FrodoKEM-1344-SHAKE",
+      "name": "FrodoKEM1344",
       "public_key_size": 21520,
       "private_key_size": 43088,
       "ciphertext_size": 21632,
@@ -509,7 +509,7 @@
       "seed_size": 80
     },
     {
-      "name": "FrodoKEM-976-SHAKE-X448",
+      "name": "FrodoKEM976-X448",
       "public_key_size": 15688,
       "private_key_size": 31352,
       "ciphertext_size": 15800,
@@ -517,7 +517,7 @@
       "seed_size": 96
     },
     {
-      "name": "FrodoKEM-1344-SHAKE-X448",
+      "name": "FrodoKEM1344-X448",
       "public_key_size": 21576,
       "private_key_size": 43144,
       "ciphertext_size": 21688,
@@ -525,7 +525,7 @@
       "seed_size": 112
     },
     {
-      "name": "MLKEM1024-X448-FrodoKEM-1344-SHAKE",
+      "name": "MLKEM1024-X448-FrodoKEM1344",
       "public_key_size": 23144,
       "private_key_size": 44776,
       "ciphertext_size": 23256,

@@ -109,7 +109,7 @@ fn build() -> Vec<Arc<dyn Scheme>> {
         ),
     ]);
     #[cfg(feature = "frodo")]
-    schemes.push(combiner("FrodoKEM-640-SHAKE-X448", [x448.clone(), frodo]));
+    schemes.push(combiner("FrodoKEM640-X448", [x448.clone(), frodo]));
     #[cfg(feature = "sntrup761")]
     schemes.extend([
         combiner("sntrup761-X25519", [x25519.clone(), sntrup761.clone()]),
@@ -189,8 +189,8 @@ fn x448_ctidh1024_sntrup761_hqc() -> [Arc<dyn Scheme>; 3] {
     ]
 }
 
-/// FrodoKEM-976-SHAKE and -1344-SHAKE, which Go registers after everything
-/// above, with their X448 hybrids and MLKEM1024-X448-FrodoKEM-1344-SHAKE.
+/// FrodoKEM976 and FrodoKEM1344, which Go registers after everything
+/// above, with their X448 hybrids and MLKEM1024-X448-FrodoKEM1344.
 #[cfg(feature = "frodo")]
 fn frodo_976_1344() -> [Arc<dyn Scheme>; 5] {
     use super::frodo::{Frodo976Shake, Frodo1344Shake};
@@ -201,13 +201,10 @@ fn frodo_976_1344() -> [Arc<dyn Scheme>; 5] {
     [
         frodo976.clone(),
         frodo1344.clone(),
-        combiner("FrodoKEM-976-SHAKE-X448", [x448.clone(), frodo976]),
+        combiner("FrodoKEM976-X448", [x448.clone(), frodo976]),
+        combiner("FrodoKEM1344-X448", [x448.clone(), frodo1344.clone()]),
         combiner(
-            "FrodoKEM-1344-SHAKE-X448",
-            [x448.clone(), frodo1344.clone()],
-        ),
-        combiner(
-            "MLKEM1024-X448-FrodoKEM-1344-SHAKE",
+            "MLKEM1024-X448-FrodoKEM1344",
             [Arc::new(MlKem1024::new()), x448, frodo1344],
         ),
     ]

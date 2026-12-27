@@ -37,7 +37,7 @@ ctidh = ["dep:highctidh"]
 ctidh511 = ["ctidh", "highctidh/ctidh511"]
 ctidh512 = ["ctidh", "highctidh/ctidh512"]
 ctidh2048 = ["ctidh", "highctidh/ctidh2048"]
-# FrodoKEM-640-SHAKE, -976-SHAKE and -1344-SHAKE, whose subtle dependency needs std.
+# FrodoKEM640, FrodoKEM976 and FrodoKEM1344 (SHAKE), whose subtle dependency needs std.
 frodo = ["std", "kem", "dep:frodo-kem"]
 # Classic McEliece, which needs std.
 mceliece = ["std", "kem", "dep:pq-mceliece"]

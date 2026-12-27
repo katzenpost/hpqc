@@ -1,5 +1,5 @@
-//! FrodoKEM-640-SHAKE, -976-SHAKE and -1344-SHAKE, wrapping the RustCrypto
-//! `frodo-kem` crate.
+//! FrodoKEM640, FrodoKEM976 and FrodoKEM1344, the specification's
+//! FrodoKEM-640/976/1344-SHAKE, wrapping the RustCrypto `frodo-kem` crate.
 //!
 //! Go's circl (for 640) and go-frodokem (for 976 and 1344) implement
 //! round-3 FrodoKEM, which is what the ISO draft calls eFrodoKEM: no salt,
@@ -18,15 +18,15 @@ use crate::prelude::*;
 use crate::util::{check_len, downcast};
 use crate::{Error, Result, SecretBytes};
 
-/// FrodoKEM-640-SHAKE.
+/// FrodoKEM640 (FrodoKEM-640-SHAKE).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Frodo640Shake;
 
-/// FrodoKEM-976-SHAKE.
+/// FrodoKEM976 (FrodoKEM-976-SHAKE).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Frodo976Shake;
 
-/// FrodoKEM-1344-SHAKE.
+/// FrodoKEM1344 (FrodoKEM-1344-SHAKE).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Frodo1344Shake;
 
@@ -219,21 +219,9 @@ macro_rules! scheme {
     };
 }
 
-scheme!(
-    Frodo640Shake,
-    EphemeralFrodoKem640Shake,
-    "FrodoKEM-640-SHAKE"
-);
-scheme!(
-    Frodo976Shake,
-    EphemeralFrodoKem976Shake,
-    "FrodoKEM-976-SHAKE"
-);
-scheme!(
-    Frodo1344Shake,
-    EphemeralFrodoKem1344Shake,
-    "FrodoKEM-1344-SHAKE"
-);
+scheme!(Frodo640Shake, EphemeralFrodoKem640Shake, "FrodoKEM640");
+scheme!(Frodo976Shake, EphemeralFrodoKem976Shake, "FrodoKEM976");
+scheme!(Frodo1344Shake, EphemeralFrodoKem1344Shake, "FrodoKEM1344");
 
 #[cfg(test)]
 mod tests {
