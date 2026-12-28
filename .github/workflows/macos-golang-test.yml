@@ -9,13 +9,21 @@ on:
 permissions:
   contents: read
 
+# Hosted macOS arm64 runners are capacity constrained: jobs that wait too
+# long for one are abandoned, which fails the required "build" check. Keep
+# the demand low: a single macOS job, and superseded pull request runs are
+# cancelled (merge queue and main runs are never cancelled).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   macos:
     name: macos (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-latest]
+        os: [macos-latest]
     runs-on: ${{ matrix.os }}
 
     steps:
