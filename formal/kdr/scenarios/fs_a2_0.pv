@@ -1,0 +1,7 @@
+(* KDR v1 forward secrecy of A2_0, both header modes: every state of both
+   parties after each has processed A2_0 leaks (scenario FS_A2_0).
+   Run from formal/kdr: proverif -lib kdr scenarios/fs_a2_0.pv *)
+
+query s: session, m: bitstring; event(Sent(FS_A2_0, s, A2_0, m)) && attacker(m).
+
+process ( ! Session(false, FS_A2_0, false, c0, c1, false) ) | ( ! Session(true, FS_A2_0, false, c0, c1, false) )
